@@ -101,3 +101,42 @@ export function mejorBloque(filas, n = 2) {
     media: Math.round(mejor.media * 100000) / 100000,
   };
 }
+
+/**
+ * Coste en euros de un uso de potenciaW vatios durante horas (admite decimales),
+ * empezando en la posición inicio de la lista de precios €/kWh (una por hora).
+ * Devuelve null si el uso se sale del día.
+ */
+export function costeDesde(preciosKwh, inicio, potenciaW, horas) {
+  if (potenciaW <= 0 || horas <= 0) throw new RangeError('potencia y horas deben ser positivas');
+  if (inicio + horas > preciosKwh.length + 1e-9) return null;
+  let restante = horas;
+  let i = inicio;
+  let kWhCoste = 0;
+  while (restante > 1e-9) {
+    const tramo = Math.min(1, restante);
+    kWhCoste += preciosKwh[i] * tramo;
+    restante -= tramo;
+    i++;
+  }
+  return Math.round((potenciaW / 1000) * kWhCoste * 10000) / 10000;
+}
+
+/** Hora de inicio más barata y más cara para ese uso dentro del día. */
+export function extremosInicio(preciosKwh, potenciaW, horas) {
+  let mejor = null;
+  let peor = null;
+  for (let i = 0; i < preciosKwh.length; i++) {
+    const c = costeDesde(preciosKwh, i, potenciaW, horas);
+    if (c === null) break;
+    if (!mejor || c < mejor.coste) mejor = { inicio: i, coste: c };
+    if (!peor || c > peor.coste) peor = { inicio: i, coste: c };
+  }
+  return { mejor, peor };
+}
+
+/** Media diaria en €/kWh a partir de las horas crudas ({eurMWh}). */
+export function mediaDiaria(horas) {
+  const s = horas.reduce((t, h) => t + h.eurMWh, 0) / horas.length;
+  return Math.round(s * 100) / 100000;
+}

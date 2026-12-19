@@ -1,0 +1,48 @@
+---
+// Media diaria de los últimos días disponibles, como línea en SVG.
+import { mediaDiaria, formatoKwh } from '../lib/precios.mjs';
+import { fechaLarga } from '../lib/fechas.mjs';
+interface Props { dias: any[]; hasta: string }
+const { dias, hasta } = Astro.props;
+const serie = dias.filter((d) => d.fecha <= hasta).slice(-30).map((d) => ({ fecha: d.fecha, media: mediaDiaria(d.horas) }));
+const ancho = 720, alto = 260, izq = 64, der = 24, sup = 14, inf = 36;
+const vals = serie.map((s) => s.media);
+const min = Math.min(...vals), max = Math.max(...vals);
+const paso = 0.02;
+const lo = Math.floor(min / paso) * paso, hi = Math.ceil(max / paso) * paso;
+const x = (i) => izq + (i * (ancho - izq - der)) / Math.max(1, serie.length - 1);
+const y = (v) => sup + (alto - sup - inf) * (1 - (v - lo) / (hi - lo || 1));
+const linea = serie.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(s.media).toFixed(1)}`).join(' ');
+const ejes = Array.from({ length: Math.round((hi - lo) / paso) + 1 }, (_, i) => lo + i * paso);
+const ultimo = serie.at(-1);
+const media30 = vals.reduce((a, b) => a + b, 0) / vals.length;
+const corta = (f) => f.slice(8, 10) + '/' + f.slice(5, 7);
+---
+{serie.length > 2 && (
+  <section aria-labelledby="historial-titulo">
+    <h2 id="historial-titulo">Últimos {serie.length} días</h2>
+    <p>
+      La media de los últimos {serie.length} días es <strong class="cifra">{formatoKwh(media30)} €/kWh</strong>.
+      {ultimo.media < media30 ? ' Hoy está por debajo de esa media.' : ' Hoy está por encima de esa media.'}
+    </p>
+    <figure class="grafico">
+      <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={`Precio medio diario del PVPC desde ${fechaLarga(serie[0].fecha)} hasta ${fechaLarga(ultimo.fecha)}`}>
+        {ejes.map((v) => (
+          <g>
+            <line x1={izq} x2={ancho - der} y1={y(v)} y2={y(v)} stroke="var(--linea)" />
+            <text x={izq - 8} y={y(v) + 6} text-anchor="end" font-size="19" font-family="IBM Plex Mono, monospace" fill="var(--tinta-suave)">{v.toFixed(2).replace('.', ',')}</text>
+          </g>
+        ))}
+        <path d={linea} fill="none" stroke="var(--medidor)" stroke-width="3" stroke-linejoin="round" />
+        {serie.map((s, i) => (
+          <circle cx={x(i)} cy={y(s.media)} r={i === serie.length - 1 ? 7 : 3.5} fill={i === serie.length - 1 ? 'var(--kwh)' : 'var(--medidor)'}>
+            <title>{`${corta(s.fecha)} · ${formatoKwh(s.media)} €/kWh`}</title>
+          </circle>
+        ))}
+        {serie.map((s, i) => ((i % 7 === 0 && serie.length - 1 - i >= 4) || i === serie.length - 1) && (
+          <text x={x(i)} y={alto - 8} text-anchor={i === serie.length - 1 ? "end" : "middle"} font-size="19" font-family="IBM Plex Mono, monospace" fill="var(--tinta)">{corta(s.fecha)}</text>
+        ))}
+      </svg>
+    </figure>
+  </section>
+)}

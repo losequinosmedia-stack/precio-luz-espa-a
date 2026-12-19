@@ -7,3 +7,6 @@ export const SITIO = {
 
 // El sitio no se indexa hasta que el dueño autorice el lanzamiento.
 export const LANZADO = import.meta.env.PUBLIC_LANZADO === 'true';
+
+// Solo en vistas previas: muestra recuadros donde irán los anuncios y los bloques de afiliados.
+export const MOSTRAR_ESPACIOS = import.meta.env.PUBLIC_MOSTRAR_ESPACIOS === 'true';
