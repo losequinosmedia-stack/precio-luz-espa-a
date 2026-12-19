@@ -1,0 +1,43 @@
+# Descarga el PVPC de Red Eléctrica y lo guarda en el repo. Cloudflare Pages reconstruye el sitio con cada push.
+# REE publica el precio del día siguiente hacia las 20:45 hora peninsular (medido el 18/12/2026).
+name: Actualizar precios
+
+on:
+  schedule:
+    - cron: '15 20 * * *'  # 21:15 en invierno, 22:15 en verano (hora peninsular)
+    - cron: '45 21 * * *'  # reintento por si REE se retrasa
+    - cron: '10 23 * * *'  # pasada la medianoche: reconstruye para que "hoy" cambie de día
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run datos
+      - run: npm run probar
+      - name: Guardar datos nuevos
+        run: |
+          git config user.name "actualizador-precios"
+          git config user.email "actions@users.noreply.github.com"
+          git add src/data/pvpc
+          if git diff --cached --quiet; then
+            echo "Sin datos nuevos"
+          else
+            git commit -m "Precios PVPC $(date -u +%F)"
+            git push
+          fi
+      - name: Reconstruir tras la medianoche
+        if: github.event.schedule == '10 23 * * *'
+        env:
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$CF_DEPLOY_HOOK" ]; then curl -fsS -X POST "$CF_DEPLOY_HOOK" > /dev/null && echo "Reconstrucción pedida"; else echo "Falta el secreto CF_DEPLOY_HOOK"; fi

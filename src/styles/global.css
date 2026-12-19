@@ -1,0 +1,37 @@
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+:root {
+  --papel: #F5F2E9;
+  --tinta: #1E2120;
+  --medidor: #2F5D50;
+  --kwh: #E3A21A;
+  --linea: #CFC8B6;
+  --aviso: #B4442E;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--papel); color: var(--tinta); }
+body {
+  margin: 0;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--medidor); }
+.contenedor { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+header.sitio, footer.sitio { border-color: var(--linea); border-style: solid; border-width: 0; }
+header.sitio { border-bottom-width: 1px; padding: .75rem 0; }
+header.sitio a { color: var(--tinta); text-decoration: none; font-weight: 700; }
+footer.sitio { border-top-width: 1px; margin-top: 3rem; padding: 1.5rem 0; font-size: .9rem; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 1.5rem 0 .75rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+.cifra { font-family: var(--mono); font-weight: 500; }
+.nota { font-size: .9rem; color: #4a4f4d; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--linea); }
+td.cifra, th.cifra { text-align: right; }
+.nivel-barata { color: var(--medidor); }
+.nivel-media { color: #8a6200; }
+.nivel-cara { color: var(--aviso); }

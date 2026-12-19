@@ -1,0 +1,20 @@
+{
+  "name": "precio-luz-espana",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "datos": "node scripts/descargar-pvpc.mjs",
+    "probar": "node scripts/probar.mjs",
+    "build": "node scripts/probar.mjs && astro build && node scripts/verificar-seo.mjs",
+    "preview": "astro preview"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "astro": "^7.5.2"
+  }
+}

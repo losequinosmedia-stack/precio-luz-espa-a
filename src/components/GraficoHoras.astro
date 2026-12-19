@@ -1,0 +1,27 @@
+---
+// Gráfico de barras de las horas del día, en SVG estático (sin JavaScript).
+import { formatoKwh } from '../lib/precios.mjs';
+interface Props { filas: { hora: string; eurKwh: number; nivel: string }[] }
+const { filas } = Astro.props;
+const ancho = 720, alto = 220, margenInf = 24, margenSup = 8;
+const max = Math.max(...filas.map((f) => f.eurKwh));
+const paso = ancho / filas.length;
+const color = { barata: 'var(--medidor)', media: 'var(--kwh)', cara: 'var(--aviso)' };
+---
+<figure>
+  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label="Precio de la luz por horas, en euros por kWh" style="width:100%;height:auto">
+    {filas.map((f, i) => {
+      const h = ((alto - margenInf - margenSup) * f.eurKwh) / max;
+      return (
+        <g>
+          <title>{`${f.hora}:00 · ${formatoKwh(f.eurKwh)} €/kWh`}</title>
+          <rect x={i * paso + 2} y={alto - margenInf - h} width={paso - 4} height={h} fill={color[f.nivel]} />
+          {i % 3 === 0 && (
+            <text x={i * paso + paso / 2} y={alto - 6} text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--tinta)">{f.hora}</text>
+          )}
+        </g>
+      );
+    })}
+  </svg>
+  <figcaption class="nota">Verde: horas más baratas del día. Ámbar: intermedias. Rojo: más caras. Cada tramo es un tercio de las horas.</figcaption>
+</figure>

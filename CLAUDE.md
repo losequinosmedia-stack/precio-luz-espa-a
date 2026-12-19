@@ -1,0 +1,36 @@
+# Sitio del precio de la luz en España
+
+Sitio estático en Astro, alojado en Cloudflare Pages. Publica el PVPC por horas, calculadoras y guías.
+Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España" del proyecto. Leerlo antes de trabajar y anotar al terminar (qué se hizo, qué sigue, qué datos actualizar, con fecha).
+
+## Reglas que no se rompen
+- No lanzar, no comprar, no crear cuentas, no borrar páginas publicadas ni cambiar el dominio sin autorización del dueño.
+- Noindex hasta que el dueño autorice el lanzamiento: `PUBLIC_LANZADO` distinto de `true` y `public/_headers` con `X-Robots-Tag: noindex`.
+- Claves solo en secretos de GitHub o variables de Cloudflare. Nunca en el código ni por chat.
+- Si un dominio está bloqueado, avisar cuál habilitar; no esquivar bloqueos.
+- No inventar datos: precios, volúmenes, puntajes. Cada dato lleva fuente, enlace y fecha de revisión.
+- Textos propios en español de España, tratando de "tú". Sin exageraciones, relleno ni emojis. No copiar otros sitios.
+- Como máximo una mejora grande por día y de 3 a 5 piezas nuevas.
+- Enlaces de afiliado: atributo `data-afiliado` y `rel="nofollow sponsored"`.
+- Fotos solo con licencia libre, con crédito, y que muestren exactamente lo que dicen.
+
+## Estructura
+- `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`.
+- `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
+- `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
+- `scripts/probar.mjs`: corre antes del build; prueba los cálculos y valida fuente, enlace y fecha de cada JSON.
+- `scripts/verificar-seo.mjs`: corre después del build; título, description, canonical, un h1, enlaces internos, JSON-LD, noindex, emojis, afiliados.
+- `.github/workflows/actualizar-precios.yml`: baja precios cada noche, los guarda y pide reconstrucción tras la medianoche.
+
+## Comandos
+- `npm run datos`: descarga el PVPC.
+- `npm run build`: pruebas, build y control SEO. Si algo falla, no se publica.
+
+## Variables y secretos
+- Cloudflare Pages: `SITIO_URL` (dominio definitivo), `PUBLIC_LANZADO` (solo `true` con autorización).
+- GitHub: `CF_DEPLOY_HOOK` (URL del deploy hook de Cloudflare Pages). Más adelante, `ESIOS_TOKEN` si se usa ESIOS.
+
+## Pendientes conocidos
+- Autorización escrita de Red Eléctrica para uso comercial de sus datos: necesaria antes del lanzamiento.
+- Confirmar si REData da precios separados para Canarias y Baleares.

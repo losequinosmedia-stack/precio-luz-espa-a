@@ -1,0 +1,37 @@
+---
+import '../styles/global.css';
+import { SITIO, LANZADO } from '../config.mjs';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  jsonLd?: object;
+}
+const { titulo, descripcion, jsonLd } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+---
+<!doctype html>
+<html lang={SITIO.idioma}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={canonical} />
+    {!LANZADO && <meta name="robots" content="noindex, nofollow" />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <header class="sitio">
+      <div class="contenedor"><a href="/">{SITIO.nombre}</a></div>
+    </header>
+    <main class="contenedor">
+      <slot />
+    </main>
+    <footer class="sitio">
+      <div class="contenedor">
+        <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
+      </div>
+    </footer>
+  </body>
+</html>

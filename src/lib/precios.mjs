@@ -1,0 +1,81 @@
+// Cálculos puros sobre los precios horarios del PVPC. Sin acceso a red ni a archivos.
+
+/** €/MWh a €/kWh, redondeado a 5 decimales. */
+export function aKwh(eurMWh) {
+  if (typeof eurMWh !== 'number' || !Number.isFinite(eurMWh)) {
+    throw new TypeError('precio no numérico');
+  }
+  return Math.round(eurMWh * 100) / 100000;
+}
+
+/** Hora local "HH" a partir de un ISO con desfase, p. ej. 2026-12-19T13:00:00.000+01:00 -> "13". */
+export function horaLocal(inicioIso) {
+  const m = /T(\d{2}):/.exec(inicioIso);
+  if (!m) throw new Error(`fecha sin hora: ${inicioIso}`);
+  return m[1];
+}
+
+/** "13" -> "13:00 a 14:00" */
+export function franjaTexto(hora) {
+  const h = Number(hora);
+  const sig = String((h + 1) % 24).padStart(2, '0');
+  return `${String(h).padStart(2, '0')}:00 a ${sig}:00`;
+}
+
+/**
+ * Convierte las horas crudas ({inicio, eurMWh}) en filas con €/kWh y nivel
+ * (barata, media, cara) según el tercio del día en que cae cada precio.
+ * Los días de cambio de hora tienen 23 o 25 horas: se respeta lo que venga.
+ */
+export function prepararHoras(horas) {
+  if (!Array.isArray(horas) || horas.length < 23 || horas.length > 25) {
+    throw new Error(`se esperaban 23 a 25 horas y llegaron ${horas?.length}`);
+  }
+  const filas = horas.map((h) => ({
+    inicio: h.inicio,
+    hora: horaLocal(h.inicio),
+    eurKwh: aKwh(h.eurMWh),
+  }));
+  const ordenados = [...filas].map((f) => f.eurKwh).sort((a, b) => a - b);
+  const n = ordenados.length;
+  const corteBajo = ordenados[Math.floor(n / 3) - 1];
+  const corteAlto = ordenados[n - Math.floor(n / 3)];
+  return filas.map((f) => ({
+    ...f,
+    nivel: f.eurKwh <= corteBajo ? 'barata' : f.eurKwh >= corteAlto ? 'cara' : 'media',
+  }));
+}
+
+/** Media, mínimo y máximo del día. */
+export function resumenDia(filas) {
+  if (!filas.length) throw new Error('día sin horas');
+  let min = filas[0];
+  let max = filas[0];
+  let suma = 0;
+  for (const f of filas) {
+    suma += f.eurKwh;
+    if (f.eurKwh < min.eurKwh) min = f;
+    if (f.eurKwh > max.eurKwh) max = f;
+  }
+  return {
+    media: Math.round((suma / filas.length) * 100000) / 100000,
+    min,
+    max,
+  };
+}
+
+/** Las n horas más baratas, ordenadas de más barata a más cara. */
+export function horasMasBaratas(filas, n = 3) {
+  return [...filas].sort((a, b) => a.eurKwh - b.eurKwh).slice(0, n);
+}
+
+/** Coste en euros de usar un aparato de potenciaW vatios durante horas, a eurKwh. */
+export function costeUso(potenciaW, horas, eurKwh) {
+  if (potenciaW < 0 || horas < 0 || eurKwh < 0) throw new RangeError('valores negativos');
+  return Math.round((potenciaW / 1000) * horas * eurKwh * 10000) / 10000;
+}
+
+/** Formato español: 0,12345 -> "0,1235" (4 decimales, como se suele publicar el €/kWh). */
+export function formatoKwh(eurKwh) {
+  return eurKwh.toLocaleString('es-ES', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+}
