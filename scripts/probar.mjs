@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh,
+  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque,
 } from '../src/lib/precios.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
@@ -55,6 +55,12 @@ prueba('horasMasBaratas ordena de menor a mayor', () => {
 prueba('costeUso: 2000 W durante 1,5 h a 0,15 €/kWh = 0,45 €', () => {
   assert.equal(costeUso(2000, 1.5, 0.15), 0.45);
   assert.throws(() => costeUso(-1, 1, 1));
+});
+prueba('mejorBloque encuentra las horas seguidas más baratas', () => {
+  const f = prepararHoras(horas24.map((h, i) => ({ ...h, eurMWh: [5, 6, 7].includes(i) ? 10 : 200 })));
+  assert.deepEqual(mejorBloque(f, 3), { desde: '05', hasta: '08', media: 0.01 });
+  assert.equal(mejorBloque(f, 1).desde, '05');
+  assert.throws(() => mejorBloque(f, 0));
 });
 prueba('formatoKwh usa coma decimal y 4 decimales', () => assert.equal(formatoKwh(0.16116), '0,1612'));
 prueba('sumarDias cruza fin de año', () => assert.equal(sumarDias('2026-12-31', 1), '2027-01-01'));

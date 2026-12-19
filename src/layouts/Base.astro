@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITIO, LANZADO } from '../config.mjs';
+import Marca from '../components/Marca.astro';
 
 interface Props {
   titulo: string;
@@ -15,6 +16,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F5F2E9" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonical} />
@@ -23,7 +25,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   </head>
   <body>
     <header class="sitio">
-      <div class="contenedor"><a href="/">{SITIO.nombre}</a></div>
+      <div class="contenedor">
+        <a class="marca" href="/"><Marca />{SITIO.nombre}</a>
+        <nav class="principal" aria-label="Principal">
+          <a href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Precio de hoy</a>
+        </nav>
+      </div>
     </header>
     <main class="contenedor">
       <slot />

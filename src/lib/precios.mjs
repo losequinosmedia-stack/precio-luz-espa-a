@@ -79,3 +79,25 @@ export function costeUso(potenciaW, horas, eurKwh) {
 export function formatoKwh(eurKwh) {
   return eurKwh.toLocaleString('es-ES', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 }
+
+/**
+ * Bloque de n horas seguidas con el precio medio más bajo del día
+ * (para programar lavadora, lavavajillas o la carga del coche).
+ * Devuelve { desde, hasta, media } con horas "HH" (hasta = hora de fin).
+ */
+export function mejorBloque(filas, n = 2) {
+  if (n < 1 || n > filas.length) throw new RangeError('tamaño de bloque inválido');
+  let mejor = null;
+  for (let i = 0; i + n <= filas.length; i++) {
+    const tramo = filas.slice(i, i + n);
+    const media = tramo.reduce((s, f) => s + f.eurKwh, 0) / n;
+    if (!mejor || media < mejor.media) mejor = { i, media };
+  }
+  const primero = filas[mejor.i];
+  const ultimo = filas[mejor.i + n - 1];
+  return {
+    desde: primero.hora,
+    hasta: String((Number(ultimo.hora) + 1) % 24).padStart(2, '0'),
+    media: Math.round(mejor.media * 100000) / 100000,
+  };
+}

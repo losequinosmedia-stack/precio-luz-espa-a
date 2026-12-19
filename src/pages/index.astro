@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import GraficoHoras from '../components/GraficoHoras.astro';
 import { diasPvpc } from '../lib/datos.mjs';
 import { fechaMadrid, fechaLarga } from '../lib/fechas.mjs';
-import { prepararHoras, resumenDia, horasMasBaratas, formatoKwh, franjaTexto } from '../lib/precios.mjs';
+import { prepararHoras, resumenDia, mejorBloque, formatoKwh, franjaTexto } from '../lib/precios.mjs';
 
 const hoy = fechaMadrid();
 const dias = diasPvpc();
@@ -13,10 +13,13 @@ if (!dia) throw new Error('No hay datos del PVPC en src/data/pvpc');
 const esHoy = dia.fecha === hoy;
 const filas = prepararHoras(dia.horas);
 const r = resumenDia(filas);
-const baratas = horasMasBaratas(filas, 3);
+const bloques = [1, 2, 3].map((n) => ({ n, ...mejorBloque(filas, n) }));
 const fechaTexto = fechaLarga(dia.fecha);
+const fechaCorta = fechaTexto.replace(/^[^,]+, /, '');
+const maxBarra = r.max.eurKwh;
+const nivelTexto = { barata: 'Hora barata', media: 'Hora intermedia', cara: 'Hora cara' };
 
-const titulo = `Precio de la luz hoy, ${fechaTexto.replace(/^[^,]+, /, '')}: por horas`;
+const titulo = `Precio de la luz hoy, ${fechaCorta}: por horas`;
 const descripcion = `Precio de la luz (PVPC) por horas para el ${fechaTexto}: media ${formatoKwh(r.media)} €/kWh, hora más barata ${franjaTexto(r.min.hora)} y más cara ${franjaTexto(r.max.hora)}.`;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -27,48 +30,101 @@ const jsonLd = {
   isBasedOn: dia.url,
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
 };
+const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh), n: f.nivel })) };
 ---
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Precio de la luz hoy, {fechaTexto}</h1>
   {!esHoy && (
-    <p class="nota">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible: {fechaTexto}.</p>
+    <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible: {fechaTexto}.</p>
   )}
 
-  <p>
-    Precio medio: <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong><br />
-    Hora más barata: <strong>{franjaTexto(r.min.hora)}</strong>, <span class="cifra">{formatoKwh(r.min.eurKwh)} €/kWh</span><br />
-    Hora más cara: <strong>{franjaTexto(r.max.hora)}</strong>, <span class="cifra">{formatoKwh(r.max.eurKwh)} €/kWh</span>
-  </p>
+  <section class="lectura" aria-label="Precio destacado">
+    <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{fechaCorta}</span></div>
+    <p class="lectura-etiqueta" id="lectura-etiqueta">Precio medio del día</p>
+    <p class="lectura-valor" id="lectura-valor" style="margin:0">{formatoKwh(r.media)}<small>€/kWh</small></p>
+    <div class="lectura-pie" id="lectura-pie" hidden></div>
+  </section>
 
-  <GraficoHoras filas={filas} />
+  <div class="resumen">
+    <div class="dato">
+      <p class="dato-titulo">Media del día</p>
+      <p class="dato-valor cifra">{formatoKwh(r.media)}</p>
+      <p class="dato-extra">€/kWh</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Más barata</p>
+      <p class="dato-valor cifra">{formatoKwh(r.min.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.min.hora)}</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Más cara</p>
+      <p class="dato-valor cifra">{formatoKwh(r.max.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.max.hora)}</p>
+    </div>
+  </div>
 
-  <h2>Las tres horas más baratas</h2>
-  <ol>
-    {baratas.map((f) => <li>{franjaTexto(f.hora)}: <span class="cifra">{formatoKwh(f.eurKwh)} €/kWh</span></li>)}
-  </ol>
+  <h2>Las mejores horas seguidas</h2>
+  <p class="nota" style="margin-top:-.25rem">Para aparatos que funcionan un rato largo, como la lavadora, el lavavajillas o la carga de un coche.</p>
+  <ul class="franjas">
+    {bloques.map((b) => (
+      <li>
+        <span><span class="horas">{b.desde}:00 a {b.hasta}:00</span> · {b.n === 1 ? '1 hora' : `${b.n} horas seguidas`}</span>
+        <span class="cifra">{formatoKwh(b.media)} €/kWh de media</span>
+      </li>
+    ))}
+  </ul>
 
   <h2>Precio por horas</h2>
-  <table>
-    <thead><tr><th>Hora</th><th class="cifra">€/kWh</th><th>Tramo</th></tr></thead>
+  <GraficoHoras filas={filas} />
+
+  <table class="horas" style="margin-top:1.25rem">
+    <thead><tr><th scope="col">Hora</th><th scope="col" class="barra-celda"><span class="nota">Comparación</span></th><th scope="col" style="text-align:right">€/kWh</th><th scope="col">Tramo</th></tr></thead>
     <tbody>
       {filas.map((f) => (
-        <tr>
+        <tr data-hora={f.hora}>
           <td>{franjaTexto(f.hora)}</td>
-          <td class="cifra">{formatoKwh(f.eurKwh)}</td>
-          <td class={`nivel-${f.nivel}`}>{f.nivel}</td>
+          <td class="barra-celda" aria-hidden="true">
+            <div class="barrita" style={`width:${Math.max(4, Math.round((f.eurKwh / maxBarra) * 100))}%;background:var(--${f.nivel === 'barata' ? 'medidor' : f.nivel === 'media' ? 'kwh' : 'aviso'})`}></div>
+          </td>
+          <td class="precio cifra">{formatoKwh(f.eurKwh)}</td>
+          <td><span class={`chip chip-${f.nivel}`}>{f.nivel}</span></td>
         </tr>
       ))}
     </tbody>
   </table>
 
-  <h2>Qué precio es este</h2>
-  <p>
-    Es el término de facturación de energía activa del PVPC 2.0TD, la tarifa regulada para hogares con hasta 10 kW
-    de potencia contratada, en la península. Lo publica Red Eléctrica cada tarde para el día siguiente.
-    Sirve si tienes contratado el PVPC; si estás en el mercado libre, tu precio es el que fija tu contrato.
-  </p>
-  <p class="nota">
-    Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
-    Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE?.slice(0, 10) ?? 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10)}.
-  </p>
+  <section class="explicacion">
+    <h2>Qué precio es este</h2>
+    <p>
+      Es el término de facturación de energía activa del PVPC 2.0TD, la tarifa regulada para hogares con hasta 10 kW
+      de potencia contratada, en la península. Lo publica Red Eléctrica cada tarde para el día siguiente.
+      Sirve si tienes contratado el PVPC; si estás en el mercado libre, tu precio es el que fija tu contrato.
+    </p>
+    <p class="nota">
+      Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
+      Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE ? dia.actualizadoPorREE.slice(0, 10).split('-').reverse().join('/') : 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10).split('-').reverse().join('/')}.
+    </p>
+  </section>
+
+  <script type="application/json" id="datos-dia" set:html={JSON.stringify(datosCliente)} />
+  <script is:inline define:vars={{ nivelTexto }}>
+    (function () {
+      var datos = JSON.parse(document.getElementById('datos-dia').textContent);
+      var partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+      var v = {}; partes.forEach(function (p) { v[p.type] = p.value; });
+      if (datos.fecha !== v.year + '-' + v.month + '-' + v.day) return;
+      var fila = datos.filas.find(function (f) { return f.h === v.hour; });
+      if (!fila) return;
+      var sig = String((Number(fila.h) + 1) % 24).padStart(2, '0');
+      document.getElementById('lectura-etiqueta').textContent = 'Ahora, de ' + fila.h + ':00 a ' + sig + ':00 (hora peninsular)';
+      document.getElementById('lectura-valor').firstChild.textContent = fila.p;
+      var pie = document.getElementById('lectura-pie');
+      var chip = document.createElement('span');
+      chip.className = 'chip chip-' + fila.n;
+      chip.textContent = nivelTexto[fila.n];
+      pie.appendChild(chip);
+      pie.hidden = false;
+      document.querySelectorAll('[data-hora="' + fila.h + '"]').forEach(function (el) { el.classList.add('ahora'); });
+    })();
+  </script>
 </Base>
