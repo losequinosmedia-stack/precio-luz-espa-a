@@ -26,9 +26,10 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--kwh); outline-o
 
 /* Cabecera y pie */
 header.sitio { border-bottom: 1px solid var(--linea); }
-header.sitio .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
+header.sitio .contenedor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
 .marca { display: inline-flex; align-items: center; gap: .5rem; color: var(--tinta); text-decoration: none; font-weight: 700; }
 .marca svg { width: 1.5rem; height: 1.5rem; }
+nav.principal { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 nav.principal a { color: var(--tinta); text-decoration: none; font-size: .95rem; padding: .25rem 0; border-bottom: 2px solid transparent; }
 nav.principal a[aria-current="page"] { border-color: var(--kwh); }
 footer.sitio { border-top: 1px solid var(--linea); margin-top: 3rem; padding: 1.5rem 0 2rem; font-size: .9rem; color: var(--tinta-suave); }

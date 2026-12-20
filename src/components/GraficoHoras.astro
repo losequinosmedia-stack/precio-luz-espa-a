@@ -1,8 +1,8 @@
 ---
 // Gráfico de barras por horas, en SVG estático. Un script pequeño marca la hora actual.
 import { formatoKwh } from '../lib/precios.mjs';
-interface Props { filas: { hora: string; eurKwh: number; nivel: string }[] }
-const { filas } = Astro.props;
+interface Props { filas: { hora: string; eurKwh: number; nivel: string }[]; id?: string }
+const { filas, id = 'grafico' } = Astro.props;
 const ancho = 720, alto = 320, izq = 64, der = 8, sup = 14, inf = 36;
 const max = Math.max(...filas.map((f) => f.eurKwh));
 // Escala con líneas en múltiplos de 0,05 €/kWh
@@ -16,8 +16,8 @@ const y = (v) => sup + altoUtil - (altoUtil * v) / tope;
 const color = { barata: 'var(--medidor)', media: 'var(--kwh)', cara: 'var(--aviso)' };
 ---
 <figure class="grafico">
-  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-labelledby="grafico-titulo">
-    <title id="grafico-titulo">Precio de la luz por horas, en euros por kWh</title>
+  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-labelledby={`${id}-titulo`}>
+    <title id={`${id}-titulo`}>Precio de la luz por horas, en euros por kWh</title>
     {lineas.map((v) => (
       <g>
         <line x1={izq} x2={ancho - der} y1={y(v)} y2={y(v)} stroke="var(--linea)" stroke-width="1" />
