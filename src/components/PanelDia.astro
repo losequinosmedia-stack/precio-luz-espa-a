@@ -50,7 +50,7 @@ const colorNivel = { barata: 'medidor', media: 'kwh', cara: 'aviso' };
   </ul>
 
   <h2>Precio por horas</h2>
-  <GraficoHoras filas={filas} />
+  <GraficoHoras filas={filas} id={`${id}-grafico`} />
 
   <details class="tabla-horas" open>
     <summary>Tabla de las {filas.length} horas</summary>

@@ -10,6 +10,12 @@ interface Props {
 }
 const { titulo, descripcion, jsonLd } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const menu = [
+  { href: '/', texto: 'Hoy' },
+  { href: '/precio-luz-manana/', texto: 'Mañana' },
+  { href: '/precio-luz-por-horas/', texto: 'Por horas' },
+  { href: '/precio-kwh-hoy/', texto: 'kWh hoy' },
+];
 ---
 <!doctype html>
 <html lang={SITIO.idioma}>
@@ -28,7 +34,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
       <div class="contenedor">
         <a class="marca" href="/"><Marca />{SITIO.nombre}</a>
         <nav class="principal" aria-label="Principal">
-          <a href="/" aria-current={Astro.url.pathname === '/' ? 'page' : undefined}>Precio de hoy</a>
+          {menu.map((m) => (
+            <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.texto}</a>
+          ))}
         </nav>
       </div>
     </header>

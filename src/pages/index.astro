@@ -88,6 +88,10 @@ const datosCliente = { hoy: paraCliente(dia), ...(manana ? { manana: paraCliente
       de potencia contratada, en la península. Lo publica Red Eléctrica cada tarde para el día siguiente.
       Sirve si tienes contratado el PVPC; si estás en el mercado libre, tu precio es el que fija tu contrato.
     </p>
+    <p>
+      Más detalle en <a href="/precio-luz-por-horas/">el precio de la luz por horas</a>, con la media de cada hora en el último mes;
+      <a href="/precio-luz-manana/">el precio de mañana</a> en cuanto se publica, y <a href="/precio-kwh-hoy/">el precio del kWh hoy</a>, con lo que incluye y lo que no.
+    </p>
     <p class="nota">
       Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
       Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE ? dia.actualizadoPorREE.slice(0, 10).split('-').reverse().join('/') : 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10).split('-').reverse().join('/')}.

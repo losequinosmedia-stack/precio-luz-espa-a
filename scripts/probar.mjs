@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria,
+  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria, mediaPorHora,
 } from '../src/lib/precios.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
@@ -75,6 +75,16 @@ prueba('extremosInicio encuentra el inicio más barato y el más caro', () => {
   assert.deepEqual(r.peor, { inicio: 2, coste: 0.5 });
 });
 prueba('mediaDiaria en €/kWh', () => assert.equal(mediaDiaria([{ eurMWh: 100 }, { eurMWh: 200 }]), 0.15));
+prueba('mediaPorHora promedia cada hora entre días', () => {
+  const d1 = { horas: horas24 };
+  const d2 = { horas: horas24.map((h) => ({ ...h, eurMWh: h.eurMWh + 100 })) };
+  const r = mediaPorHora([d1, d2]);
+  assert.equal(r.length, 24);
+  assert.deepEqual(r[0], { hora: '00', media: 0.15, n: 2 });
+  assert.equal(r[23].media, 0.38);
+  const corto = mediaPorHora([{ horas: horas24.slice(0, 23) }, d1]);
+  assert.equal(corto[23].n, 1);
+});
 prueba('formatoKwh usa coma decimal y 4 decimales', () => assert.equal(formatoKwh(0.16116), '0,1612'));
 prueba('sumarDias cruza fin de año', () => assert.equal(sumarDias('2026-12-31', 1), '2027-01-01'));
 prueba('fechaLarga en español', () => assert.equal(fechaLarga('2026-12-19'), 'sábado, 19 de diciembre de 2026'));

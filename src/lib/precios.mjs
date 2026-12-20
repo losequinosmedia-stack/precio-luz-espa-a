@@ -140,3 +140,25 @@ export function mediaDiaria(horas) {
   const s = horas.reduce((t, h) => t + h.eurMWh, 0) / horas.length;
   return Math.round(s * 100) / 100000;
 }
+
+/**
+ * Precio medio de cada hora del día ("00" a "23") a lo largo de varios días.
+ * Recibe una lista de días, cada uno con sus horas crudas ({inicio, eurMWh}).
+ * Los días de 25 horas aportan dos valores a la hora repetida; los de 23, ninguno a la que falta.
+ * Devuelve [{ hora, media (€/kWh), n (valores usados) }] ordenado por hora.
+ */
+export function mediaPorHora(dias) {
+  const acum = new Map();
+  for (const d of dias) {
+    for (const h of d.horas) {
+      const hora = horaLocal(h.inicio);
+      const a = acum.get(hora) ?? { suma: 0, n: 0 };
+      a.suma += h.eurMWh;
+      a.n += 1;
+      acum.set(hora, a);
+    }
+  }
+  return [...acum.entries()]
+    .sort(([x], [y]) => x.localeCompare(y))
+    .map(([hora, a]) => ({ hora, media: Math.round((a.suma / a.n) * 100) / 100000, n: a.n }));
+}
