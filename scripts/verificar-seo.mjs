@@ -61,6 +61,15 @@ for (const ruta of await htmls(DIST)) {
     try { JSON.parse(m[1]); } catch { err(pagina, 'JSON-LD inválido'); }
   }
 
+  // Las páginas legales dicen que no hay cookies ni terceros: ningún script, iframe ni hoja de estilo externa sin actualizarlas antes.
+  for (const m of html.matchAll(/<(script|iframe|link)\s[^>]*(?:src|href)="(https?:)?\/\/([^"\/]+)/g)) {
+    if (m[1] === 'link' && !/rel="(stylesheet|preload|preconnect)"/.test(m[0])) continue;
+    err(pagina, `recurso externo ${m[1]} de ${m[3]}: revisar privacidad y cookies antes de añadirlo`);
+  }
+
+  // No se lanza con los datos del titular sin completar.
+  if (LANZADO && /Datos del titular pendientes/.test(html)) err(pagina, 'faltan los datos del titular (TITULAR en src/config.mjs)');
+
   // Sin emojis en el texto.
   const texto = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
   if (/\p{Extended_Pictographic}/u.test(texto)) err(pagina, 'contiene emojis');

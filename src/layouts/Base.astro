@@ -16,6 +16,12 @@ const menu = [
   { href: '/precio-luz-por-horas/', texto: 'Por horas' },
   { href: '/precio-kwh-hoy/', texto: 'kWh hoy' },
 ];
+const pie = [
+  { href: '/como-trabajamos/', texto: 'Cómo trabajamos' },
+  { href: '/aviso-afiliados/', texto: 'Afiliados y publicidad' },
+  { href: '/privacidad/', texto: 'Privacidad' },
+  { href: '/cookies/', texto: 'Cookies' },
+];
 ---
 <!doctype html>
 <html lang={SITIO.idioma}>
@@ -46,6 +52,9 @@ const menu = [
     <footer class="sitio">
       <div class="contenedor">
         <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
+        <nav class="legal" aria-label="Información del sitio">
+          {pie.map((m) => <a href={m.href}>{m.texto}</a>)}
+        </nav>
       </div>
     </footer>
   </body>
