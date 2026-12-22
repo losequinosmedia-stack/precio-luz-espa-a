@@ -16,12 +16,17 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
-- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `seo.mjs`.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
 - `scripts/probar.mjs`: corre antes del build; prueba los cálculos y valida fuente, enlace y fecha de cada JSON.
 - `scripts/verificar-seo.mjs`: corre después del build; título, description, canonical, un h1, enlaces internos, JSON-LD, noindex, emojis, afiliados.
 - `.github/workflows/actualizar-precios.yml`: baja precios cada noche, los guarda y pide reconstrucción tras la medianoche.
+
+## Datos que se actualizan a mano
+- `butano.json`: con cada resolución del BOE (tercer martes de enero, marzo, mayo, julio, septiembre y noviembre). Revisar también el impuesto sobre hidrocarburos.
+- `bono-social.json`: cuando venza o se prorrogue el descuento reforzado (campo `hasta`) y si cambia el IPREM.
+- `pvpc-condiciones.json`: cada enero, los pesos de la fórmula y la lista de comercializadoras de referencia.
 
 ## Comandos
 - `npm run datos`: descarga el PVPC.

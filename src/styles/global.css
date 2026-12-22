@@ -121,3 +121,19 @@ details.tabla-horas summary { cursor: pointer; font-weight: 700; padding: .35rem
 .espacio-afiliado { border-color: var(--kwh); background: #FBF1D9; color: #5C4300; }
 
 @media (min-width: 40rem) { figure.grafico svg text { font-size: 12px; } }
+
+/* Preguntas frecuentes, avisos y tablas de texto */
+.preguntas details { border-bottom: 1px solid var(--linea); }
+.preguntas summary { cursor: pointer; font-weight: 700; padding: .65rem 0; }
+.preguntas details p { margin: 0 0 .9rem; }
+.aviso { border-left: 4px solid var(--kwh); background: #FFF6DD; padding: .75rem 1rem; border-radius: 6px; }
+.aviso p { margin: 0; }
+.aviso p + p { margin-top: .5rem; }
+.resumen-dos { grid-template-columns: repeat(2, 1fr); }
+.dato-valor { white-space: nowrap; }
+@media (max-width: 34rem) { .resumen-dos { grid-template-columns: 1fr; } }
+table.horas td.num, table.horas th.num { text-align: right; white-space: nowrap; }
+.calc-form .casillas { grid-column: 1 / -1; border: 0; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.calc-form .casillas legend { font-size: .9rem; font-weight: 700; padding: 0; margin-bottom: .25rem; }
+.calc-form .casillas label { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; font-size: .95rem; }
+.calc-form .casillas input { width: 1.15rem; min-height: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }

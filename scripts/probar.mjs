@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import {
   aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria, mediaPorHora,
 } from '../src/lib/precios.mjs';
+import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
+import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -88,6 +90,60 @@ prueba('mediaPorHora promedia cada hora entre días', () => {
 prueba('formatoKwh usa coma decimal y 4 decimales', () => assert.equal(formatoKwh(0.16116), '0,1612'));
 prueba('sumarDias cruza fin de año', () => assert.equal(sumarDias('2026-12-31', 1), '2027-01-01'));
 prueba('fechaLarga en español', () => assert.equal(fechaLarga('2026-12-19'), 'sábado, 19 de diciembre de 2026'));
+
+// Butano. El BOE da 19,55 € para 127,7838 cts. €/kg con 15 €/t e IVA del 21 % (preámbulo del RDL 25/2026).
+const leer = async (n) => JSON.parse(await readFile(new URL(`../src/data/${n}`, import.meta.url), 'utf8'));
+const butano = await leer('butano.json');
+const bono = await leer('bono-social.json');
+prueba('conImpuestos reproduce los 19,55 € del BOE', () => {
+  assert.equal(conImpuestos(127.7838, 12.5, 15, 21), 19.55);
+  assert.equal(conImpuestos(127.7838, 12.5, 0, 21), 19.33);
+  assert.equal(sinImpuestos(127.7838, 12.5), 15.97);
+  assert.throws(() => conImpuestos(0, 12.5, 15, 21));
+});
+prueba('siguienteRevision: tercer martes, cada dos meses', () => {
+  assert.equal(siguienteRevision('2026-11-17'), '2027-01-19');
+  assert.equal(siguienteRevision('2026-09-15'), '2026-11-17');
+});
+prueba('butano.json: fechas en orden y cada una es la revisión que toca', () => {
+  butano.precios.forEach((p, i) => {
+    assert.ok(p.ctsKg > 50 && p.ctsKg < 300 && /^https:\/\/www\.boe\.es\//.test(p.url), p.desde);
+    if (i) assert.equal(siguienteRevision(butano.precios[i - 1].desde), p.desde);
+  });
+});
+prueba('butano: precio e impuesto en vigor según la fecha', () => {
+  assert.equal(precioVigente(butano.precios, '2026-11-16').desde, '2026-09-15');
+  assert.equal(precioVigente(butano.precios, '2026-11-17').desde, '2026-11-17');
+  assert.equal(precioVigente(butano.precios, '2020-01-01'), null);
+  assert.deepEqual(impuestoVigente(butano.hidrocarburos, '2027-01-10').eurTonelada, [0]);
+  assert.deepEqual(impuestoVigente(butano.hidrocarburos, '2027-02-01').eurTonelada, [15]);
+});
+
+// Bono social. Los límites de renta son los ejemplos que publica el MITECO en sus preguntas frecuentes.
+const limites = (h) => { const l = limitesRenta(h, bono.iprem14.eurAnuales, bono.multiplicadores); return [l.vulnerable, l.severo]; };
+prueba('limitesRenta coincide con los ejemplos del MITECO', () => {
+  assert.deepEqual(limites({ adultos: 1, menores: 0 }), [12600, 6300]);
+  assert.deepEqual(limites({ adultos: 2, menores: 1 }), [19320, 9660]);
+  assert.deepEqual(limites({ adultos: 2, menores: 2 }), [23520, 11760]);
+  assert.deepEqual(limites({ adultos: 1, menores: 0, circunstancia: true }), [21000, 10500]);
+  assert.deepEqual(limites({ adultos: 2, menores: 1, circunstancia: true }), [27720, 13860]);
+  assert.deepEqual(limites({ adultos: 2, menores: 2, circunstancia: true }), [31920, 15960]);
+  assert.throws(() => limites({ adultos: 0, menores: 1 }));
+});
+prueba('categoria del bono social', () => {
+  const c = (h, renta) => categoria({ adultos: 1, menores: 0, ...h }, renta, bono.iprem14.eurAnuales, bono.multiplicadores);
+  assert.equal(c({}, 12600), 'vulnerable');
+  assert.equal(c({}, 12601), null);
+  assert.equal(c({}, 6300), 'severo');
+  assert.equal(c({ familiaNumerosa: true }, 90000), 'vulnerable');
+  assert.equal(c({ familiaNumerosa: true }, 16800), 'severo');
+  assert.equal(c({ pensionistaMinima: true }, 8400), 'severo');
+  assert.equal(c({ imv: true }, 20000), 'vulnerable');
+});
+prueba('descuentoVigente vuelve al ordinario al terminar la prórroga', () => {
+  assert.equal(descuentoVigente(bono.descuentos, '2027-01-31').vulnerable, 42.5);
+  assert.equal(descuentoVigente(bono.descuentos, '2027-02-01').vulnerable, 35);
+});
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).
 async function jsonsDe(dir) {
