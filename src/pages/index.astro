@@ -92,6 +92,10 @@ const datosCliente = { hoy: paraCliente(dia), ...(manana ? { manana: paraCliente
       Más detalle en <a href="/precio-luz-por-horas/">el precio de la luz por horas</a>, con la media de cada hora en el último mes;
       <a href="/precio-luz-manana/">el precio de mañana</a> en cuanto se publica, y <a href="/precio-kwh-hoy/">el precio del kWh hoy</a>, con lo que incluye y lo que no.
     </p>
+    <p>
+      También puedes ver <a href="/pvpc/">qué es el PVPC y quién puede contratarlo</a>, calcular si te corresponde
+      <a href="/guias/bono-social/">el bono social de la luz</a> y consultar <a href="/gas/bombona-butano/">el precio de la bombona de butano</a>.
+    </p>
     <p class="nota">
       Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
       Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE ? dia.actualizadoPorREE.slice(0, 10).split('-').reverse().join('/') : 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10).split('-').reverse().join('/')}.
