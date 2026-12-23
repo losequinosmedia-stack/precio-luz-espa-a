@@ -1,0 +1,165 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import datos from '../../../data/factura-luz.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto, mediaPorHora } from '../../../lib/precios.mjs';
+import { conImpuestosLuz } from '../../../lib/factura.mjs';
+import { planCarga, kwhEnchufe } from '../../../lib/coche.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia, esHoy, manana } = diaReferencia(hoy);
+const filas = prepararHoras(dia.horas);
+const r = resumenDia(filas);
+const precios = filas.map((f) => f.eurKwh);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const porHora = mediaPorHora(ventana).map((h) => h.media);
+
+// Ejemplo editable: son supuestos, no datos de un modelo concreto.
+const ejemplo = { kwhBateria: 30, kw: 3.6, perdidasPct: 10, consumo: 16 };
+const imp = (v) => conImpuestosLuz(v, datos);
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const num = (v, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+const plan = planCarga(precios, ejemplo);
+const plan30 = planCarga(porHora, ejemplo);
+const hora = (i, lista = filas) => `${lista[i].hora}:00`;
+const kwhCien = kwhEnchufe(ejemplo.consumo, ejemplo.perdidasPct);
+const cargas = [10, 20, 40, 60];
+
+const titulo = 'Cuánto cuesta cargar un coche eléctrico en casa hoy';
+const descripcion = `Calcula cuánto cuesta cargar tu coche eléctrico en casa con el precio de la luz de hoy, a qué hora empezar y cuánto te sale cada 100 km, con impuestos.`;
+const preguntas = [
+  { p: '¿Cuánto cuesta cargar un coche eléctrico en casa?', r: `Multiplica los kWh que salen del enchufe por el precio de la luz. Con el PVPC medio del ${fechaSinDia(dia.fecha)}, cada 10 kWh cuestan ${eur(imp(10 * r.media))} con impuestos.` },
+  { p: '¿A qué hora es más barato cargarlo?', r: `Con el PVPC cambia cada día. En los últimos ${ventana.length} días, una carga como la del ejemplo habría salido más barata de media empezando a las ${String(plan30.mejor.inicio).padStart(2, '0')}:00. Mira el precio del día antes de programarla.` },
+  { p: '¿Por qué el enchufe gasta más de lo que entra en la batería?', r: 'Parte de la energía se pierde en forma de calor en el cargador del coche, los cables y la batería. Pagas lo que mide el contador, no lo que llega a la batería. El porcentaje depende del coche, la potencia y la temperatura, por eso puedes cambiarlo en la calculadora.' },
+  { p: '¿Qué potencia pongo?', r: 'La que da tu cargador o la que marca el coche mientras carga, en kW. No puede pasar de la potencia que tengas contratada, menos lo que estén gastando otros aparatos a la vez.' },
+  { p: '¿Sirve si estoy en el mercado libre?', r: 'La hora barata no, porque tu contrato puede tener un precio fijo o sus propios tramos. Para saber el coste, multiplica los kWh del enchufe que da la calculadora por el precio de tu contrato y suma los impuestos.' },
+  { p: '¿Cuánto cuesta en un punto de carga público?', r: 'Cada operador fija su precio, así que esta página no lo incluye. Míralo en su aplicación antes de conectar el coche.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de la carga de un coche eléctrico en casa',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+const paraCliente = (d) => ({ fecha: d.fecha, h: prepararHoras(d.horas).map((f) => f.hora), k: prepararHoras(d.horas).map((f) => f.eurKwh) });
+const cliente = { hoy: paraCliente(dia), manana: manana && paraCliente(manana), impuestos: { impuestoElectrico: { tipo: datos.impuestoElectrico.tipo }, iva: { tipo: datos.iva.tipo } } };
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Cuánto cuesta cargar un coche eléctrico en casa</h1>
+  <p>Con el PVPC del {fechaLarga(dia.fecha)}. Pon los kWh que quieres meter en la batería y la potencia de tu cargador.</p>
+  {!esHoy && <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se usa el último día disponible.</p>}
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Calcula tu carga</h2>
+    <form id="calc-coche" class="calc-form" novalidate>
+      <label>Energía para la batería <span class="campo"><input type="number" name="kwh" inputmode="decimal" min="0.1" max="200" step="any" value={ejemplo.kwhBateria} /><span>kWh</span></span></label>
+      <label>Potencia de carga <span class="campo"><input type="number" name="kw" inputmode="decimal" min="0.5" max="22" step="any" value={ejemplo.kw} /><span>kW</span></span></label>
+      <label>Pérdidas <span class="campo"><input type="number" name="perdidas" inputmode="decimal" min="0" max="50" step="any" value={ejemplo.perdidasPct} /><span>%</span></span></label>
+      <label>Consumo del coche <span class="campo"><input type="number" name="consumo" inputmode="decimal" min="1" max="60" step="any" value={ejemplo.consumo} /><span>kWh/100 km</span></span></label>
+      <label>Cuándo
+        <select name="dia">
+          <option value="hoy">Hoy</option>
+          {manana && <option value="noche">Entre hoy y mañana</option>}
+          {manana && <option value="manana">Mañana</option>}
+        </select>
+      </label>
+    </form>
+    <div id="coche-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li class="mejor"><span>Más barato: empezar a las {hora(plan.mejor.inicio)}</span><strong class="cifra">{eur(imp(plan.mejor.coste))}</strong></li>
+        <li class="peor"><span>Más caro: empezar a las {hora(plan.peor.inicio)}</span><strong class="cifra">{eur(imp(plan.peor.coste))}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">Incluye el impuesto eléctrico y el IVA de la península y Baleares. No incluye la potencia contratada, que pagas igual cargues o no. Los valores escritos son un ejemplo: cámbialos por los de tu coche.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section aria-labelledby="tabla-titulo">
+    <h2 id="tabla-titulo">Coste según los kWh del enchufe</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">kWh</th><th scope="col" class="num">Hora más barata</th><th scope="col" class="num">Precio medio</th><th scope="col" class="num">Hora más cara</th></tr></thead>
+      <tbody>
+        {cargas.map((k) => (
+          <tr><td class="cifra">{k}</td><td class="num cifra">{eur(imp(k * r.min.eurKwh))}</td><td class="num cifra">{eur(imp(k * r.media))}</td><td class="num cifra">{eur(imp(k * r.max.eurKwh))}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">Con impuestos. La hora más barata es de {franjaTexto(r.min.hora)} y la más cara de {franjaTexto(r.max.hora)}. Una carga larga ocupa varias horas, así que su coste queda entre los dos extremos.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cómo se calcula, con un ejemplo</h2>
+    <ol>
+      <li>Quieres meter {num(ejemplo.kwhBateria)} kWh en la batería. Con un {num(ejemplo.perdidasPct)} % de pérdidas, del enchufe salen {num(plan.kwh)} kWh.</li>
+      <li>A {num(ejemplo.kw)} kW, la carga dura {num(plan.horas)} horas.</li>
+      <li>Se multiplica lo que gasta en cada hora por el precio de esa hora. Empezando a las {hora(plan.mejor.inicio)} son {eur(plan.mejor.coste)} sin impuestos.</li>
+      <li>Con el impuesto eléctrico ({num(datos.impuestoElectrico.tipo, 2)} %) y el IVA ({datos.iva.tipo} %), {eur(imp(plan.mejor.coste))}.</li>
+    </ol>
+    <p>
+      Para los 100 km: un coche que gasta {num(ejemplo.consumo)} kWh toma {num(kwhCien)} kWh del enchufe. Al precio medio del día, {formatoKwh(r.media)} €/kWh, son
+      {' '}<strong class="cifra">{eur(imp(kwhCien * r.media))}</strong> con impuestos.
+    </p>
+    <h2>Qué no incluye</h2>
+    <p>Suponemos una carga seguida y a potencia constante. En la práctica, muchos coches cargan más despacio al final. Tampoco se cuenta la instalación del cargador ni un posible aumento de la potencia contratada.</p>
+  </section>
+
+  <EspacioAfiliado titulo="cargadores domésticos" detalle="Cargadores para casa con programación horaria. Precio solo si lo da el programa." programa="Amazon Afiliados España (pendiente de alta)" />
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, revisado el {fechaCorta(dia.revisado)}. Impuestos: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>,
+      y <a href={datos.iva.url} rel="nofollow">{datos.iva.norma}</a>, revisados el {fechaCorta(datos.revisado)}. Los valores del coche del ejemplo son supuestos nuestros.
+    </p>
+    <p>¿Tienes una oferta con horas baratas para el coche? Ponla en el <a href="/calculadoras/comparador-tarifas-luz/">comparador de tarifas</a>. Los precios de cada hora están en <a href="/precio-luz-por-horas/">la luz por horas</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-coche" set:html={JSON.stringify(cliente)} />
+  <script>
+    import { planCarga, kwhEnchufe } from '../../../lib/coche.mjs';
+    import { conImpuestosLuz } from '../../../lib/factura.mjs';
+    const { hoy, manana, impuestos } = JSON.parse(document.getElementById('datos-coche')!.textContent!);
+    const form = document.getElementById('calc-coche') as HTMLFormElement;
+    const salida = document.getElementById('coche-resultado')!;
+    const eur = (v: number) => conImpuestosLuz(v, impuestos).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const con = (d: any, texto: string) => d.h.map((h: string) => `las ${h}:00${texto}`);
+
+    function calcular() {
+      const nombres = ['kwh', 'kw', 'perdidas', 'consumo'];
+      if (nombres.some((n) => campo(n).value === '' || !campo(n).validity.valid)) {
+        salida.innerHTML = '<p class="nota">Revisa los datos: energía de 0,1 a 200 kWh, potencia de 0,5 a 22 kW, pérdidas de 0 a 50 % y consumo de 1 a 60 kWh.</p>';
+        return;
+      }
+      const [kwhBateria, kw, perdidasPct, consumo] = nombres.map((n) => Number(campo(n).value));
+      const cuando = campo('dia').value;
+      const precios = cuando === 'noche' ? [...hoy.k, ...manana.k] : cuando === 'manana' ? manana.k : hoy.k;
+      const horas = cuando === 'noche' ? [...con(hoy, ' de hoy'), ...con(manana, ' de mañana')] : con(cuando === 'manana' ? manana : hoy, '');
+      const p = planCarga(precios, { kwhBateria, perdidasPct, kw });
+      const media = precios.reduce((s: number, v: number) => s + v, 0) / precios.length;
+      const cien = `<p>Cada 100 km, al precio medio de ese periodo: <strong class="cifra">${eur(kwhEnchufe(consumo, perdidasPct) * media)}</strong>.</p>`;
+      const dura = `<p class="nota">Salen ${num(p.kwh)} kWh del enchufe y la carga dura ${num(p.horas)} horas.</p>`;
+      if (!p.mejor || !p.peor) {
+        salida.innerHTML = `<p>Esa carga no cabe en las horas elegidas. Al precio medio costaría <strong class="cifra">${eur(p.kwh * media)}</strong>.</p>${cien}${dura}`;
+        return;
+      }
+      salida.innerHTML = `<ul class="calc-lista"><li class="mejor"><span>Más barato: empezar a ${horas[p.mejor.inicio]}</span><strong class="cifra">${eur(p.mejor.coste)}</strong></li>`
+        + `<li class="peor"><span>Más caro: empezar a ${horas[p.peor.inicio]}</span><strong class="cifra">${eur(p.peor.coste)}</strong></li></ul>${cien}${dura}`;
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

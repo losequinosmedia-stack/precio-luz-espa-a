@@ -1,0 +1,128 @@
+---
+import Base from '../../layouts/Base.astro';
+import PanelDia from '../../components/PanelDia.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import canarias from '../../data/canarias.json';
+import datos from '../../data/factura-luz.json';
+import cal from '../../data/periodos-2td.json';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga, fechaSinDia, fechaCorta } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto } from '../../lib/precios.mjs';
+import { conImpuestosLuz } from '../../lib/factura.mjs';
+import { grafo, faqPage } from '../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dia, esHoy, manana, anterior } = diaReferencia(hoy);
+const filas = prepararHoras(dia.horas);
+const r = resumenDia(filas);
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const pct = (v) => `${v.toLocaleString('es-ES', { maximumFractionDigits: 2 })} %`;
+const { igic } = canarias;
+const ejemploKwh = 100;
+const enCanarias = conImpuestosLuz(ejemploKwh * r.media, datos, igic.tipo);
+const enPeninsula = conImpuestosLuz(ejemploKwh * r.media, datos);
+
+const titulo = `Precio de la luz hoy en Canarias, ${fechaSinDia(dia.fecha)}`;
+const descripcion = `Precio de la luz por horas en Canarias, en hora canaria: media ${formatoKwh(r.media)} €/kWh, más barata de ${franjaTexto(r.min.hora)} y más cara de ${franjaTexto(r.max.hora)}.`;
+const preguntas = [
+  { p: '¿La luz cuesta lo mismo en Canarias que en la península?', r: `El PVPC sin impuestos, sí: Red Eléctrica publica un solo precio por hora para la península, Canarias y Baleares. Lo que cambia son los impuestos: en Canarias no hay IVA y la luz de una vivienda con ${igic.potenciaMaxKw} kW o menos tiene un IGIC del ${pct(igic.tipo)}.` },
+  { p: '¿Las horas de la tabla son canarias o peninsulares?', r: 'Canarias. Los periodos de punta, llano y valle se cuentan en la hora oficial de cada territorio, así que la fila de las 10:00 es la de las 10:00 en tu reloj.' },
+  { p: '¿Cuándo sale el precio de mañana?', r: 'Hacia las 19:45, hora canaria. Red Eléctrica lo publica por la tarde, sobre las 20:45 en la península.' },
+  { p: '¿Cuáles son las horas valle en Canarias?', r: 'De 0 a 8 h los días laborables, y todas las horas de los sábados, los domingos y los festivos nacionales de fecha fija. El Día de Canarias no cuenta como festivo para esto, porque es autonómico.' },
+  { p: '¿Y si tengo más de 10 kW contratados?', r: `Entonces no puedes tener el PVPC y tampoco se aplica el IGIC del ${pct(igic.tipo)} para viviendas. Tu precio es el de tu contrato.` },
+];
+const jsonLd = grafo({
+  '@type': 'Dataset',
+  name: `Precio PVPC por horas en Canarias del ${dia.fecha}`,
+  description: 'Término de facturación de energía activa del PVPC 2.0TD, por horas, en euros por kWh. En hora canaria.',
+  temporalCoverage: dia.fecha,
+  isBasedOn: dia.url,
+  creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
+}, faqPage(preguntas));
+const paraCliente = (d) => ({ fecha: d.fecha, filas: prepararHoras(d.horas).map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh), t: franjaTexto(f.hora) })) });
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio de la luz hoy en Canarias, {fechaLarga(dia.fecha)}</h1>
+  {!esHoy && <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>}
+
+  <section class="lectura" aria-label="Precio destacado">
+    <div class="lectura-cab"><span>PVPC 2.0TD · Canarias</span><span class="lectura-fecha">{fechaSinDia(dia.fecha)}</span></div>
+    <p class="lectura-etiqueta" id="can-etiqueta">Precio medio del día</p>
+    <p class="lectura-valor" style="margin:0"><span id="can-valor">{formatoKwh(r.media)}</span><small>€/kWh</small></p>
+    <div class="lectura-pie"><span>Todas las horas de esta página son canarias. Precio sin impuestos.</span></div>
+  </section>
+
+  <PanelDia dia={dia} id="panel-canarias" anterior={anterior} etiqueta="del día">
+    <EspacioAnuncio slot="tras-resumen" nombre="bloque 1" formato="Horizontal adaptable, tras el resumen." alto="100px" />
+  </PanelDia>
+
+  {manana ? (
+    <section id="manana" aria-labelledby="manana-titulo">
+      <h2 id="manana-titulo">Mañana en Canarias, {fechaLarga(manana.fecha)}</h2>
+      <PanelDia dia={manana} id="panel-canarias-manana" anterior={dia} etiqueta="de mañana" />
+    </section>
+  ) : <p class="nota">El precio de mañana se publica hacia las 19:45, hora canaria.</p>}
+
+  <section class="explicacion">
+    <h2>Qué cambia frente a la península</h2>
+    <p>
+      El precio de cada hora es el mismo. El que ves a las 10:00 se cobra a las 10:00 de la península y, una hora después, a las 10:00 de Canarias.
+      La diferencia está en los impuestos: en las islas se paga el IGIC en lugar del IVA, y para la luz de una vivienda a nombre de un particular con {igic.potenciaMaxKw} kW
+      o menos el tipo es del {pct(igic.tipo)} (<a href={igic.url} rel="nofollow">{igic.norma}</a>).
+    </p>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">{ejemploKwh} kWh al precio medio de hoy</th><th scope="col" class="num">Canarias</th><th scope="col" class="num">Península</th></tr></thead>
+    <tbody>
+      <tr><td>Sin impuestos</td><td class="num cifra">{eur(ejemploKwh * r.media)}</td><td class="num cifra">{eur(ejemploKwh * r.media)}</td></tr>
+      <tr><td>Con impuesto eléctrico ({pct(datos.impuestoElectrico.tipo)}) e IGIC ({pct(igic.tipo)}) o IVA ({pct(datos.iva.tipo)})</td><td class="num cifra">{eur(enCanarias)}</td><td class="num cifra">{eur(enPeninsula)}</td></tr>
+    </tbody>
+  </table>
+  <p class="nota">Solo la energía. La factura lleva además la potencia, la financiación del bono social y el contador; el alquiler del contador puede tener otro tipo de IGIC, que no hemos confirmado.</p>
+
+  <section class="explicacion">
+    <h2>Por qué la tabla está en hora canaria</h2>
+    <p>
+      La norma fija la punta de 10 a 14 h y de 18 a 22 h para la península, Baleares y Canarias, y una hora más tarde para Ceuta y Melilla.
+      Red Eléctrica sigue ese reparto: da un precio común para las tres primeras y otro para Ceuta y Melilla, con la punta desplazada.
+      De ahí deducimos que cada precio se aplica a la hora del reloj de cada territorio.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, revisado el {fechaCorta(dia.revisado)}. Precio común y de Ceuta y Melilla: <a href={`${canarias.url}&date=${dia.fecha}`} rel="nofollow">archivo del PVPC en ESIOS</a>.
+      Horarios: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>. IGIC: <a href={igic.url} rel="nofollow">{igic.norma}</a>. Impuesto eléctrico: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>.
+      Revisado el {fechaCorta(canarias.revisado)}.
+    </p>
+    <p>¿Tienes coche eléctrico? Mira <a href="/calculadoras/cargar-coche-electrico/">cuánto cuesta cargarlo en casa</a>. Y si dudas con tu tarifa, empieza por <a href="/pvpc/">qué es el PVPC</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-canarias" set:html={JSON.stringify([anterior, dia, manana].filter(Boolean).map(paraCliente))} />
+  <script>
+    // Precio de ahora con el reloj de Canarias, que a medianoche peninsular sigue en el día anterior.
+    const dias = JSON.parse(document.getElementById('datos-canarias')!.textContent!);
+    let marcada = '';
+    function actualizar() {
+      const v: Record<string, string> = {};
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Canary', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach((x) => (v[x.type] = x.value));
+      const fecha = `${v.year}-${v.month}-${v.day}`;
+      if (marcada === `${fecha} ${v.hour}`) return;
+      marcada = `${fecha} ${v.hour}`;
+      document.querySelectorAll('.ahora').forEach((e) => e.classList.remove('ahora'));
+      const fila = dias.find((d: any) => d.fecha === fecha)?.filas.find((f: any) => f.h === v.hour);
+      if (!fila) return;
+      document.getElementById('can-etiqueta')!.textContent = `Ahora en Canarias, de ${fila.t}`;
+      document.getElementById('can-valor')!.textContent = fila.p;
+      document.querySelectorAll(`.panel-dia[data-fecha="${fecha}"] [data-hora="${v.hour}"]`).forEach((e) => e.classList.add('ahora'));
+    }
+    actualizar();
+    setInterval(actualizar, 30000);
+  </script>
+</Base>

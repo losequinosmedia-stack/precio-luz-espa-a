@@ -31,7 +31,7 @@ const titulo = `PVPC hoy, ${fechaSinDia(dia.fecha)}: precio y qué es`;
 const descripcion = `El PVPC cuesta hoy de media ${formatoKwh(r.media)} €/kWh. Qué es la tarifa regulada de la luz, quién puede contratarla, cómo se calcula y con qué compañías.`;
 const preguntas = [
   { p: '¿Cómo sé si tengo el PVPC?', r: 'Míralo en la factura: el contrato tiene que ser de precio voluntario para el pequeño consumidor (PVPC) y la compañía, una de las comercializadoras de referencia de la lista de esta página. Si es otra, estás en el mercado libre.' },
-  { p: '¿Qué diferencia hay con el mercado libre?', r: 'En el PVPC el precio de cada hora sale de una fórmula oficial y cambia a diario. En el mercado libre pagas lo que diga tu contrato, que puede ser un precio fijo.' },
+  { p: '¿Qué diferencia hay con el mercado libre?', r: 'En el PVPC el precio de cada hora sale de una fórmula oficial y cambia a diario. En el mercado libre pagas lo que diga tu contrato, que puede ser un precio fijo. Con el comparador de tarifas de este sitio puedes enfrentar tu oferta con el PVPC.' },
   { p: '¿Puedo cambiarme al PVPC?', r: `Sí, si eres particular o microempresa y tienes ${cond.potenciaMaxKw} kW o menos de potencia contratada. Se pide a una comercializadora de referencia y el cambio tarda como máximo ${cond.diasCambioMax} días. Antes de dejar tu contrato actual, mira si tiene permanencia.` },
   { p: '¿El PVPC tiene permanencia?', r: 'No. El contrato es anual y se prorroga solo, pero puedes dejarlo antes sin coste.' },
   { p: '¿El precio incluye los impuestos?', r: 'No. El precio por horas lleva la energía, los peajes y los cargos. La potencia, el impuesto eléctrico, el alquiler del contador y el IVA se suman en la factura.' },
@@ -130,6 +130,7 @@ const jsonLd = grafo({
       Condiciones y fórmula: <a href={cond.url} rel="nofollow">Real Decreto 216/2014, BOE</a>, artículos 5, 6 y 9.
       Comercializadoras: <a href={cond.fuenteComercializadoras} rel="nofollow">Ministerio para la Transición Ecológica</a>. Revisado el {fechaCorta(cond.revisado)}.
     </p>
+    <p>¿Tienes una oferta del mercado libre? Ponla en el <a href="/calculadoras/comparador-tarifas-luz/">comparador de tarifas</a> y mira cuál sale más barata.</p>
     <p>¿Tu renta es baja, eres familia numerosa o cobras la pensión mínima? Mira si te corresponde <a href="/guias/bono-social/">el bono social de la luz</a>.</p>
   </section>
 </Base>

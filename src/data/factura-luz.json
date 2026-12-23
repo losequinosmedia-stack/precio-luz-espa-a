@@ -1,0 +1,58 @@
+{
+  "fuente": "BOE: peajes (CNMC), cargos (Orden TED/1524/2025), bono social (Orden TED/634/2026) e impuestos",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348",
+  "revisado": "2026-12-23",
+  "vigencia": {
+    "desde": "2026-01-01",
+    "hasta": "2026-12-31"
+  },
+  "potenciaMaxKw": 10,
+  "diasAnio": 365,
+  "peajePotencia": {
+    "punta": 23.324952,
+    "valle": 0.44377,
+    "norma": "Resolución de 18 de diciembre de 2025, de la CNMC",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348"
+  },
+  "cargoPotencia": {
+    "punta": 4.379461,
+    "valle": 0.281653,
+    "norma": "Orden TED/1524/2025",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26705"
+  },
+  "comercializacionPvpc": {
+    "eurKwAnio": 3.113,
+    "norma": "Orden ETU/1948/2016, anexo II",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2016-12274",
+    "nota": "Se mantiene hasta que se apruebe otro valor."
+  },
+  "bonoSocial": {
+    "eurAnio": 9.011295,
+    "norma": "Orden TED/634/2026",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-13759"
+  },
+  "contador": {
+    "eurMes": 0.81,
+    "norma": "Orden IET/1491/2013",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2013-8561"
+  },
+  "impuestoElectrico": {
+    "tipo": 5.11269632,
+    "minimoEurKwh": 0.001,
+    "norma": "Ley 38/1992, artículo 99",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a99"
+  },
+  "iva": {
+    "tipo": 21,
+    "norma": "Ley 37/1992, artículo 90",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90",
+    "nota": "El Real Decreto-ley 25/2026 solo rebajaba el IVA al 10 % y el impuesto eléctrico al 0,5 % en diciembre si el IPC de la electricidad de octubre subía más de un 15 %. Subió un 11,1 % según dos medios que citan al INE; ine.es no se pudo consultar.",
+    "condicion": {
+      "umbral": 15,
+      "ipcOctubre": 11.1,
+      "norma": "Real Decreto-ley 25/2026, artículos 19 y 21",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265",
+      "urlIpc": "https://roams.es/actualidad/energia/iva-luz-gas-seguira-21-diciembre-suben-11-1-5-3-anual-menos-15/"
+    }
+  }
+}
