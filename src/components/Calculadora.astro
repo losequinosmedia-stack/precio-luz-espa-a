@@ -1,0 +1,79 @@
+---
+// Calculadora de coste de un aparato según la hora de inicio. Funciona en el navegador con los precios de la página.
+interface Props { tieneManana: boolean }
+const { tieneManana } = Astro.props;
+---
+<section class="calculadora" aria-labelledby="calc-titulo">
+  <h2 id="calc-titulo">¿Cuándo te sale más barato usar un aparato?</h2>
+  <p class="nota">Pon la potencia del aparato (viene en la etiqueta o en el manual, en vatios) y cuánto tiempo funciona.</p>
+  <form id="calc" class="calc-form" novalidate>
+    <label>Potencia
+      <span class="campo"><input type="number" name="potencia" inputmode="numeric" min="1" max="10000" step="1" required placeholder="Ej. 2000" /><span>W</span></span>
+    </label>
+    <label>Duración
+      <select name="horas">
+        <option value="0.5">30 min</option>
+        <option value="1" selected>1 hora</option>
+        <option value="1.5">1 h 30 min</option>
+        <option value="2">2 horas</option>
+        <option value="3">3 horas</option>
+        <option value="4">4 horas</option>
+        <option value="6">6 horas</option>
+        <option value="8">8 horas</option>
+      </select>
+    </label>
+    <label>Día
+      <select name="dia">
+        <option value="hoy" selected>Hoy</option>
+        {tieneManana && <option value="manana">Mañana</option>}
+      </select>
+    </label>
+  </form>
+  <div id="calc-resultado" class="calc-resultado" aria-live="polite">
+    <p class="nota">Escribe la potencia para ver el resultado.</p>
+  </div>
+  <p class="nota">Solo cuenta el término de energía del PVPC. No incluye la potencia contratada ni los impuestos.</p>
+</section>
+
+<script>
+  import { costeDesde, extremosInicio } from '../lib/precios.mjs';
+
+  const datos = JSON.parse(document.getElementById('datos-dias')!.textContent!);
+  const form = document.getElementById('calc') as HTMLFormElement;
+  const salida = document.getElementById('calc-resultado')!;
+  const euros = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const hora = (h: string) => `${h}:00`;
+
+  function horaMadrid() {
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const v: Record<string, string> = {};
+    p.forEach((x) => (v[x.type] = x.value));
+    return { fecha: `${v.year}-${v.month}-${v.day}`, hora: v.hour };
+  }
+
+  function calcular() {
+    const potencia = Number(form.potencia.value);
+    const horas = Number(form.horas.value);
+    const dia = datos[form.dia.value];
+    if (!dia || !(potencia > 0 && potencia <= 10000)) {
+      salida.innerHTML = '<p class="nota">Escribe una potencia entre 1 y 10.000 W.</p>';
+      return;
+    }
+    const precios = dia.filas.map((f: any) => f.k);
+    const { mejor, peor } = extremosInicio(precios, potencia, horas);
+    if (!mejor || !peor) { salida.innerHTML = '<p class="nota">No cabe en el día.</p>'; return; }
+    const filas: string[] = [];
+    const ahora = horaMadrid();
+    if (form.dia.value === 'hoy' && dia.fecha === ahora.fecha) {
+      const i = dia.filas.findIndex((f: any) => f.h === ahora.hora);
+      const c = i >= 0 ? costeDesde(precios, i, potencia, horas) : null;
+      if (c !== null) filas.push(`<li><span>Si empiezas ahora (${hora(ahora.hora)})</span><strong class="cifra">${euros(c)}</strong></li>`);
+    }
+    filas.push(`<li class="mejor"><span>Mejor momento: empezar a las ${hora(dia.filas[mejor.inicio].h)}</span><strong class="cifra">${euros(mejor.coste)}</strong></li>`);
+    filas.push(`<li class="peor"><span>Peor momento: empezar a las ${hora(dia.filas[peor.inicio].h)}</span><strong class="cifra">${euros(peor.coste)}</strong></li>`);
+    const ahorro = peor.coste - mejor.coste;
+    salida.innerHTML = `<ul class="calc-lista">${filas.join('')}</ul><p>Eligiendo la mejor hora ahorras <strong class="cifra">${euros(ahorro)}</strong> cada vez frente a la peor.</p>`;
+  }
+  form.addEventListener('input', calcular);
+  form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+</script>

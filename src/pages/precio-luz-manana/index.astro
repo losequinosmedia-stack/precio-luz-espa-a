@@ -1,0 +1,107 @@
+---
+import Base from '../../layouts/Base.astro';
+import PanelDia from '../../components/PanelDia.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga, sumarDias } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto } from '../../lib/precios.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dia, manana } = diaReferencia(hoy);
+const fechaManana = sumarDias(hoy, 1);
+const publicado = manana && manana.fecha === fechaManana ? manana : null;
+const sinFecha = (f) => fechaLarga(f).replace(/^[^,]+, /, '');
+
+const rHoy = resumenDia(prepararHoras(dia.horas));
+const r = publicado ? resumenDia(prepararHoras(publicado.horas)) : null;
+
+const titulo = publicado
+  ? `Precio de la luz mañana, ${sinFecha(publicado.fecha)}`
+  : 'Precio de la luz mañana: cuándo se publica';
+const descripcion = publicado
+  ? `Precio de la luz (PVPC) para mañana, ${fechaLarga(publicado.fecha)}: media ${formatoKwh(r.media)} €/kWh, hora más barata ${franjaTexto(r.min.hora)} y más cara ${franjaTexto(r.max.hora)}.`
+  : `El precio de la luz (PVPC) de mañana, ${fechaLarga(fechaManana)}, se publica hacia las 20:45 hora peninsular. Mientras tanto, consulta el de hoy.`;
+const jsonLd = publicado ? {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: `Precio PVPC por horas del ${publicado.fecha}`,
+  description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, por horas, en euros por kWh.',
+  temporalCoverage: publicado.fecha,
+  isBasedOn: publicado.url,
+  creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
+} : undefined;
+const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
+const horaDe = (iso) => iso.slice(11, 16);
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio de la luz mañana, {fechaLarga(fechaManana)}</h1>
+
+  {publicado ? (
+    <>
+      <section class="lectura" aria-label="Precio destacado">
+        <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{sinFecha(publicado.fecha)}</span></div>
+        <p class="lectura-etiqueta">Precio medio de mañana</p>
+        <p class="lectura-valor" style="margin:0">{formatoKwh(r.media)}<small>€/kWh</small></p>
+      </section>
+      <p>
+        Mañana la hora más barata será de <strong>{franjaTexto(r.min.hora)}</strong> ({formatoKwh(r.min.eurKwh)} €/kWh){' '}
+        y la más cara de <strong>{franjaTexto(r.max.hora)}</strong> ({formatoKwh(r.max.eurKwh)} €/kWh).
+        Si puedes, deja para esas horas baratas la lavadora, el lavavajillas o la carga del coche.
+      </p>
+      <PanelDia dia={publicado} id="panel-manana" anterior={dia.fecha === hoy ? dia : undefined} etiqueta="de mañana">
+        <EspacioAnuncio slot="tras-resumen" nombre="bloque 1" formato="Horizontal adaptable, tras el resumen." alto="100px" />
+      </PanelDia>
+    </>
+  ) : (
+    <>
+      <p class="nota" role="status">
+        Red Eléctrica todavía no ha publicado el precio de mañana. Lo hace cada tarde, hacia las 20:45 hora peninsular,
+        y esta página se actualiza poco después.
+      </p>
+      <section class="lectura" aria-label="Precio de hoy">
+        <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{sinFecha(dia.fecha)}</span></div>
+        <p class="lectura-etiqueta">Mientras tanto: precio medio {dia.fecha === hoy ? 'de hoy' : 'del último día publicado'}</p>
+        <p class="lectura-valor" style="margin:0">{formatoKwh(rHoy.media)}<small>€/kWh</small></p>
+      </section>
+      <p>
+        {dia.fecha === hoy ? 'Hoy' : `El ${fechaLarga(dia.fecha)}`} la hora más barata es de <strong>{franjaTexto(rHoy.min.hora)}</strong>{' '}
+        y la más cara de <strong>{franjaTexto(rHoy.max.hora)}</strong>. Tienes las 24 horas en <a href="/">el precio de la luz de hoy</a>.
+      </p>
+      <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras el aviso." alto="100px" />
+    </>
+  )}
+
+  <section class="explicacion">
+    <h2>Cuándo se publica el precio de mañana</h2>
+    <p>
+      Red Eléctrica calcula el PVPC de las 24 horas del día siguiente a partir del resultado del mercado diario de electricidad,
+      que se conoce la víspera, y de los demás componentes del precio. Lo publica por la tarde.
+      {publicado?.actualizadoPorREE && <> Este precio lo actualizó Red Eléctrica el {fechaDe(publicado.actualizadoPorREE)} a las {horaDe(publicado.actualizadoPorREE)} (hora peninsular).</>}
+    </p>
+    <p>
+      Hasta entonces nadie puede darte el precio de mañana: cualquier cifra anterior es una estimación, no el precio oficial.
+      Por eso esta página solo muestra datos publicados por Red Eléctrica.
+    </p>
+    <h2>Qué precio es este</h2>
+    <p>
+      Es el término de energía del PVPC 2.0TD en la península, la tarifa regulada para hogares con hasta 10 kW de potencia contratada.
+      Si tienes una tarifa del mercado libre, tu precio es el de tu contrato y no cambia con estas cifras.
+      Para ver el precio hora por hora con detalle, ve a <a href="/precio-luz-por-horas/">precio de la luz por horas</a>.
+    </p>
+    {publicado && (
+      <p class="nota">
+        Fuente: <a href={publicado.url} rel="nofollow">Red Eléctrica de España, REData</a>.
+        Revisado por este sitio el {fechaDe(publicado.revisado)}.
+      </p>
+    )}
+    {!publicado && (
+      <p class="nota">
+        Fuente del precio de hoy: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
+        Revisado por este sitio el {fechaDe(dia.revisado)}.
+      </p>
+    )}
+  </section>
+
+  <EspacioAnuncio nombre="bloque 2" formato="Horizontal adaptable al final del contenido." alto="100px" />
+</Base>

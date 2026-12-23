@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITIO, LANZADO } from '../config.mjs';
+import Marca from '../components/Marca.astro';
 
 interface Props {
   titulo: string;
@@ -9,12 +10,28 @@ interface Props {
 }
 const { titulo, descripcion, jsonLd } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const menu = [
+  { href: '/', texto: 'Hoy' },
+  { href: '/precio-luz-manana/', texto: 'Mañana' },
+  { href: '/precio-luz-por-horas/', texto: 'Por horas' },
+  { href: '/precio-kwh-hoy/', texto: 'kWh hoy' },
+  { href: '/pvpc/', texto: 'PVPC' },
+  { href: '/guias/bono-social/', texto: 'Bono social' },
+  { href: '/gas/bombona-butano/', texto: 'Butano' },
+];
+const pie = [
+  { href: '/como-trabajamos/', texto: 'Cómo trabajamos' },
+  { href: '/aviso-afiliados/', texto: 'Afiliados y publicidad' },
+  { href: '/privacidad/', texto: 'Privacidad' },
+  { href: '/cookies/', texto: 'Cookies' },
+];
 ---
 <!doctype html>
 <html lang={SITIO.idioma}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F5F2E9" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
     <link rel="canonical" href={canonical} />
@@ -23,7 +40,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
   </head>
   <body>
     <header class="sitio">
-      <div class="contenedor"><a href="/">{SITIO.nombre}</a></div>
+      <div class="contenedor">
+        <a class="marca" href="/"><Marca />{SITIO.nombre}</a>
+        <nav class="principal" aria-label="Principal">
+          {menu.map((m) => (
+            <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.texto}</a>
+          ))}
+        </nav>
+      </div>
     </header>
     <main class="contenedor">
       <slot />
@@ -31,6 +55,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <footer class="sitio">
       <div class="contenedor">
         <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
+        <nav class="legal" aria-label="Información del sitio">
+          {pie.map((m) => <a href={m.href}>{m.texto}</a>)}
+        </nav>
       </div>
     </footer>
   </body>

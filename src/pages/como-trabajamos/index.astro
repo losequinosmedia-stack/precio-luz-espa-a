@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro';
+import { diasPvpc } from '../../lib/datos.mjs';
+
+const dias = diasPvpc();
+const ultimo = dias.at(-1);
+const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
+
+const titulo = 'Cómo trabajamos: de dónde salen los precios';
+const descripcion = 'De dónde sacamos el precio de la luz, cuándo se actualiza, cómo calculamos las horas baratas y qué hacemos si falta un dato o hay un error.';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: titulo,
+  description: descripcion,
+  inLanguage: 'es-ES',
+};
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <article class="explicacion">
+    <h1>Cómo trabajamos</h1>
+    <p>
+      Este sitio publica cada día el precio de la luz de la tarifa regulada (PVPC) hora por hora, con cálculos para que decidas
+      cuándo poner los aparatos que más gastan. Aquí te contamos de dónde sale cada cifra y cómo la tratamos.
+    </p>
+
+    <h2>De dónde salen los precios</h2>
+    <p>
+      Los precios por horas vienen de la API pública de datos de Red Eléctrica de España,
+      <a href="https://www.ree.es/es/datos/apidatos" rel="nofollow">REData</a>. Usamos el término de facturación de energía activa del
+      PVPC 2.0TD en la península, que Red Eléctrica da en euros por megavatio hora (€/MWh). Lo pasamos a euros por kWh dividiendo
+      entre 1.000 y redondeamos a cuatro decimales para mostrarlo.
+    </p>
+    <p>
+      No modificamos los precios ni hacemos estimaciones. Cada día guardado lleva el enlace exacto a la consulta de Red Eléctrica y
+      la fecha en la que lo descargamos.{ultimo && <> El último día disponible ahora es el {fechaDe(ultimo.fecha)}.</>}
+    </p>
+
+    <h2>Cuándo se actualiza</h2>
+    <p>
+      Red Eléctrica publica el precio del día siguiente por la tarde; en diciembre de 2026 lo hizo hacia las 20:45 hora peninsular.
+      Una tarea automática lo descarga a las 21:15 (hora peninsular en invierno), lo vuelve a intentar 30 minutos después por si se
+      retrasa y reconstruye el sitio pasada la medianoche para que la portada cambie de día.
+    </p>
+    <p>
+      Si Red Eléctrica todavía no ha publicado un día, lo decimos en la página y mostramos el último disponible con su fecha.
+      Nunca rellenamos un hueco con un precio inventado.
+    </p>
+
+    <h2>Cómo calculamos</h2>
+    <ul>
+      <li><strong>Precio medio del día:</strong> media simple de los precios de todas las horas.</li>
+      <li><strong>Horas baratas, medias y caras:</strong> ordenamos las horas del día por precio y las repartimos en tres tercios. Es una comparación dentro del mismo día, no con otros días.</li>
+      <li><strong>Mejores horas seguidas:</strong> buscamos el tramo de horas consecutivas con la media más baja.</li>
+      <li><strong>Coste de un aparato:</strong> potencia en kW por horas de uso por precio de cada hora. Solo cuenta el término de energía, sin potencia contratada ni impuestos.</li>
+    </ul>
+    <p>
+      Antes de publicar, unas pruebas automáticas comprueban estos cálculos con casos conocidos y revisan que cada dato tenga fuente,
+      enlace y fecha. Si algo falla, el sitio no se actualiza y sigue la versión anterior.
+    </p>
+
+    <h2>Qué no hacemos</h2>
+    <p>
+      No vendemos electricidad ni trabajamos para ninguna comercializadora. Este sitio no está vinculado a Red Eléctrica. No damos
+      asesoramiento personalizado: los cálculos son orientativos y tu factura depende de tu contrato.
+    </p>
+
+    <h2>Cómo se financia</h2>
+    <p>
+      El sitio es gratuito. Cuando abra al público se financiará con publicidad y, en algunas páginas, con enlaces de afiliado
+      señalados como tales. Los anunciantes no deciden qué publicamos ni cómo calculamos los precios. Lo explicamos en el
+      <a href="/aviso-afiliados/">aviso de afiliados</a>.
+    </p>
+
+    <h2>Si ves un error</h2>
+    <p>
+      Si un precio no coincide con el de Red Eléctrica o algo no se entiende, nos ayuda que nos lo cuentes. Revisamos el dato con la
+      fuente y, si nos equivocamos, lo corregimos e indicamos la fecha de la corrección en la página.
+    </p>
+
+    <p class="nota">Página revisada el 21/12/2026.</p>
+  </article>
+</Base>

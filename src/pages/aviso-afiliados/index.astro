@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const titulo = 'Aviso de afiliados y publicidad';
+const descripcion = 'Cómo se financia este sitio: qué son los enlaces de afiliado, cómo los señalamos y por qué no cambian los precios ni las comparaciones que publicamos.';
+---
+<Base titulo={titulo} descripcion={descripcion}>
+  <article class="explicacion">
+    <h1>Aviso de afiliados y publicidad</h1>
+    <p>
+      Este sitio es gratuito y se financiará con publicidad y con enlaces de afiliado. Aquí te explicamos qué significa eso para ti.
+    </p>
+
+    <h2>Qué es un enlace de afiliado</h2>
+    <p>
+      Es un enlace a una empresa con la que tenemos un acuerdo: si contratas o compras algo después de pulsarlo, esa empresa nos paga
+      una comisión. A ti no te cuesta más; el precio es el mismo que si entraras directamente.
+    </p>
+
+    <h2>Cómo los señalamos</h2>
+    <ul>
+      <li>Junto a cada enlace o bloque de afiliado indicamos que lo es, con un texto visible.</li>
+      <li>Los enlaces de afiliado llevan la marca técnica que pide Google para los enlaces patrocinados, así no influyen en los buscadores.</li>
+      <li>Los anuncios se muestran separados del contenido y marcados como publicidad.</li>
+    </ul>
+
+    <h2>Lo que no cambia</h2>
+    <p>
+      Los precios de la luz salen siempre de Red Eléctrica de España y se calculan igual haya o no acuerdos comerciales. Ninguna
+      empresa paga por aparecer mejor en una comparación ni revisa nuestros textos antes de publicarlos. Si una oferta no te
+      conviene, te lo diremos aunque tengamos un acuerdo con quien la vende.
+    </p>
+    <p>
+      Para comparar ofertas de luz con todas las comercializadoras, también puedes usar el
+      <a href="https://comparador.cnmc.gob.es" rel="nofollow">comparador de la CNMC</a>, que es público y gratuito.
+    </p>
+
+    <h2>Situación actual</h2>
+    <p>
+      Hoy el sitio no tiene ningún acuerdo de afiliación activo ni muestra anuncios. Cuando los tenga, esta página dirá con qué
+      empresas o programas trabajamos.
+    </p>
+
+    <p class="nota">Página revisada el 21/12/2026. Más sobre cómo hacemos el sitio en <a href="/como-trabajamos/">cómo trabajamos</a>.</p>
+  </article>
+</Base>
