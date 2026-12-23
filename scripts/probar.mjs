@@ -9,6 +9,8 @@ import {
 } from '../src/lib/precios.mjs';
 import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
 import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
+import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura } from '../src/lib/factura.mjs';
+import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -143,6 +145,65 @@ prueba('categoria del bono social', () => {
 prueba('descuentoVigente vuelve al ordinario al terminar la prórroga', () => {
   assert.equal(descuentoVigente(bono.descuentos, '2027-01-31').vulnerable, 42.5);
   assert.equal(descuentoVigente(bono.descuentos, '2027-02-01').vulnerable, 35);
+});
+
+// Factura 2.0 TD. Periodos cotejados con el peaje por hora que publica ESIOS (archivo 70) los días 5, 8 y 23/12/2026.
+const luz = await leer('factura-luz.json');
+const cal = await leer('periodos-2td.json');
+const casi = (a, b, margen = 1e-6) => assert.ok(Math.abs(a - b) < margen, `${a} no es ${b}`);
+prueba('periodoEnergia: laborable, fin de semana y festivo nacional', () => {
+  assert.equal(periodoEnergia('2026-12-23', '07', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-23', '08', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-23', '10', cal), 'punta');
+  assert.equal(periodoEnergia('2026-12-23', '14', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-23', '21', cal), 'punta');
+  assert.equal(periodoEnergia('2026-12-23', '22', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-05', '12', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-08', '12', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-07', '12', cal), 'punta');
+  assert.equal(new Set(Object.values(cal.horas).flat()).size, 24);
+});
+prueba('mediasPorPeriodo separa las horas de cada periodo', () => {
+  // Miércoles con 100 + 10·hora €/MWh. Punta y llano suman 124 horas de reloj entre 8: 255 €/MWh de media; valle, 135.
+  // Se añaden 50 €/MWh a las 8, 9, 14 a 17, 22 y 23 h para distinguir el llano: 305.
+  const llano = [8, 9, 14, 15, 16, 17, 22, 23];
+  const horas = horas24.map((h, i) => ({ inicio: h.inicio.replace('2026-12-19', '2026-12-23'), eurMWh: h.eurMWh + (llano.includes(i) ? 50 : 0) }));
+  assert.deepEqual(mediasPorPeriodo([{ fecha: '2026-12-23', horas }], cal), { punta: 0.255, llano: 0.305, valle: 0.135 });
+});
+prueba('potenciaPvpc suma peajes, cargos y comercialización', () => {
+  const p = potenciaPvpc(luz);
+  casi(p.punta * 365, 30.817413);
+  casi(p.valle * 365, 0.725423);
+});
+prueba('factura: ejemplo hecho a mano', () => {
+  // 30 días, 4 kW a 0,10 y 0,05 €/kW día = 18 €; 100+50+50 kWh a 0,20/0,15/0,10 = 32,50 €; bono social 0,740654 €.
+  // Impuesto eléctrico: 51,240654 × 5,11269632 % = 2,619779. Contador 0,798904. Extras 5 €/mes = 4,931507.
+  // Base 59,590844; IVA 12,514077; total 72,104922.
+  const uso = { dias: 30, kw: { punta: 4, valle: 4 }, kwh: { punta: 100, llano: 50, valle: 50 } };
+  const oferta = { potencia: { punta: 0.1, valle: 0.05 }, energia: { punta: 0.2, llano: 0.15, valle: 0.1 }, extrasMes: 5 };
+  const f = factura(uso, oferta, luz);
+  assert.deepEqual([f.potencia, f.energia, f.bonoSocial, f.electrico, f.contador, f.extras, f.iva, f.total], [18, 32.5, 0.74, 2.62, 0.8, 4.93, 12.51, 72.1]);
+  casi(f.mediaKwh, 0.1625);
+  assert.throws(() => factura({ ...uso, dias: 0 }, oferta, luz));
+  assert.throws(() => factura({ ...uso, kwh: { ...uso.kwh, valle: NaN } }, oferta, luz));
+});
+prueba('factura sin consumo no divide entre cero', () => {
+  const f = factura({ dias: 30, kw: { punta: 1, valle: 1 }, kwh: { punta: 0, llano: 0, valle: 0 } }, { potencia: { punta: 0.1, valle: 0.1 }, energia: { punta: 0.2, llano: 0.2, valle: 0.2 } }, luz);
+  assert.equal(f.energia, 0);
+  assert.equal(f.mediaKwh, null);
+});
+prueba('conImpuestosLuz con IVA y con IGIC cero', () => {
+  casi(conImpuestosLuz(10, luz), 12.718636, 1e-5);
+  casi(conImpuestosLuz(10, luz, 0), 10.51127, 1e-5);
+});
+prueba('planCarga: 9 kWh con un 10 % de pérdidas a 5 kW son 2 horas', () => {
+  casi(kwhEnchufe(9, 10), 10);
+  const p = planCarga([0.3, 0.1, 0.1, 0.4], { kwhBateria: 9, perdidasPct: 10, kw: 5 });
+  assert.equal(p.horas, 2);
+  assert.deepEqual(p.mejor, { inicio: 1, coste: 1 });
+  assert.deepEqual(p.peor, { inicio: 2, coste: 2.5 });
+  assert.equal(planCarga([0.1], { kwhBateria: 9, perdidasPct: 10, kw: 5 }).mejor, null);
+  assert.throws(() => kwhEnchufe(9, 100));
 });
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).
