@@ -66,7 +66,7 @@ const cliente = { hoy: paraCliente(dia), manana: manana && paraCliente(manana), 
       <label>Consumo del coche <span class="campo"><input type="number" name="consumo" inputmode="decimal" min="1" max="60" step="any" value={ejemplo.consumo} /><span>kWh/100 km</span></span></label>
       <label>Cuándo
         <select name="dia">
-          <option value="hoy">Hoy</option>
+          <option value="hoy">{esHoy ? 'Hoy' : 'Último día'}</option>
           {manana && <option value="noche">Entre hoy y mañana</option>}
           {manana && <option value="manana">Mañana</option>}
         </select>
