@@ -1,0 +1,228 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import datos from '../../../data/factura-luz.json';
+import cal from '../../../data/periodos-2td.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
+import { formatoKwh } from '../../../lib/precios.mjs';
+import { factura, mediasPorPeriodo, potenciaPvpc, PERIODOS } from '../../../lib/factura.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const energia = mediasPorPeriodo(ventana, cal);
+const potencia = potenciaPvpc(datos);
+const pvpc = { potencia, energia };
+const caducado = hoy > datos.vigencia.hasta;
+const anioDatos = datos.vigencia.desde.slice(0, 4);
+
+// Ejemplo editable: no representa un consumo medio oficial.
+const ejemplo = { dias: 30, kw: { punta: 4, valle: 4 }, kwh: { punta: 70, llano: 60, valle: 120 } };
+const totalKwh = PERIODOS.reduce((s, p) => s + ejemplo.kwh[p], 0);
+const f = factura(ejemplo, pvpc, datos);
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const pct = (v, max = 2) => `${v.toLocaleString('es-ES', { maximumFractionDigits: max })} %`;
+const potDia = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+const nombre = { punta: 'Punta', llano: 'Llano', valle: 'Valle' };
+const horario = {
+  punta: 'de 10 a 14 h y de 18 a 22 h, laborables',
+  llano: 'de 8 a 10, de 14 a 18 y de 22 a 24 h, laborables',
+  valle: 'de 0 a 8 h, fines de semana y festivos nacionales de fecha fija',
+};
+
+const titulo = 'Comparador de tarifas de luz: tu oferta frente al PVPC';
+const descripcion = 'Compara tu oferta de luz con la tarifa regulada: pon los kWh y la potencia de tu factura y mira cuál sale más barata, con impuestos y sin dejar tus datos.';
+const preguntas = [
+  { p: '¿Qué tarifa de luz es más barata, la fija o el PVPC?', r: 'Depende de los precios de tu oferta, de tu potencia y de las horas en las que gastas. No hay una respuesta que valga para todos: por eso la calculadora usa los datos de tu factura. Además, el PVPC cambia cada día y el resultado de un mes puede no repetirse al siguiente.' },
+  { p: '¿Dónde encuentro mis kWh de punta, llano y valle?', r: 'En el detalle de consumo de tu factura. También en la web de tu distribuidora, que es la empresa que lee el contador y no tiene por qué ser la que te cobra.' },
+  { p: '¿Tengo que comparar los precios con o sin impuestos?', r: 'Escribe los de la oferta sin impuestos, que es como suelen venir en el contrato. La calculadora añade el impuesto eléctrico y el IVA a las dos opciones. Si la publicidad da el precio con impuestos incluidos, busca el otro en las condiciones.' },
+  { p: '¿Por qué importa tanto el precio de la potencia?', r: 'Porque se paga todos los días, gastes o no. Una oferta con el kWh barato y la potencia cara puede salir peor en una casa con poco consumo.' },
+  { p: '¿Pierdo el bono social si me voy al mercado libre?', r: 'Sí. El bono social solo se aplica con el PVPC. Si lo tienes, réstalo antes de comparar, porque esta calculadora no lo incluye.' },
+  { p: '¿Muestra las ofertas de todas las compañías?', r: 'No. Compara con el PVPC la oferta que tú escribas. Para ver un listado de ofertas, la CNMC tiene un comparador público y gratuito.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Comparador de tarifas de luz con el PVPC',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+const { peajePotencia: pj, cargoPotencia: cg, comercializacionPvpc: cc, bonoSocial: bs, contador: ct, impuestoElectrico: ie, iva } = datos;
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Comparador de tarifas de luz: tu oferta frente al PVPC</h1>
+  <p>
+    Escribe los datos de tu factura y los precios de una oferta. Verás cuánto pagarías con ella y con la tarifa regulada,
+    con impuestos. No pedimos teléfono ni correo, y lo que escribes no sale de tu navegador.
+  </p>
+  {caducado && (
+    <p class="aviso" role="status">Los peajes, cargos e impuestos de esta calculadora son los de {anioDatos}. Todavía no hemos incorporado los del año nuevo, así que el resultado es aproximado.</p>
+  )}
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Compara con tu factura</h2>
+    <form id="comparador" novalidate>
+      <div class="calc-form">
+        <label>Días de la factura <input type="number" name="dias" inputmode="numeric" min="1" max="366" step="1" value={ejemplo.dias} /></label>
+        <label>Potencia punta <span class="campo"><input type="number" name="kwPunta" inputmode="decimal" min="0" max={datos.potenciaMaxKw} step="any" value={ejemplo.kw.punta} /><span>kW</span></span></label>
+        <label>Potencia valle <span class="campo"><input type="number" name="kwValle" inputmode="decimal" min="0" max={datos.potenciaMaxKw} step="any" value={ejemplo.kw.valle} /><span>kW</span></span></label>
+        {PERIODOS.map((p) => (
+          <label>{`Consumo ${p}`} <span class="campo"><input type="number" name={`kwh-${p}`} inputmode="decimal" min="0" max="20000" step="any" value={ejemplo.kwh[p]} /><span>kWh</span></span></label>
+        ))}
+      </div>
+      <h3>La oferta, sin impuestos</h3>
+      <div class="calc-form">
+        <label>{'Energía punta'} <span class="campo"><input type="number" name="oferta-punta" inputmode="decimal" min="0" max="5" step="any" /><span>€/kWh</span></span></label>
+        <label>{'Energía llano'} <span class="campo"><input type="number" name="oferta-llano" inputmode="decimal" min="0" max="5" step="any" placeholder="Igual que punta" /><span>€/kWh</span></span></label>
+        <label>{'Energía valle'} <span class="campo"><input type="number" name="oferta-valle" inputmode="decimal" min="0" max="5" step="any" placeholder="Igual que punta" /><span>€/kWh</span></span></label>
+        <label>Potencia punta <span class="campo"><input type="number" name="ofertaPotPunta" inputmode="decimal" min="0" max="5" step="any" /><span>€/kW día</span></span></label>
+        <label>Potencia valle <span class="campo"><input type="number" name="ofertaPotValle" inputmode="decimal" min="0" max="5" step="any" /><span>€/kW día</span></span></label>
+        <label>Servicios extra <span class="campo"><input type="number" name="extras" inputmode="decimal" min="0" max="500" step="any" placeholder="0" /><span>€/mes</span></span></label>
+      </div>
+      <p class="nota">Si la oferta tiene un solo precio de energía, escríbelo solo en punta. Si da la potencia en € por kW y año, divídela entre {datos.diasAnio}. Lo que viene escrito arriba es un ejemplo: cámbialo por lo tuyo.</p>
+    </form>
+    <div id="comparador-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista"><li><span>Con el PVPC</span><strong class="cifra">{eur(f.total)}</strong></li></ul>
+      <p>Con ese consumo, el PVPC sale a <strong class="cifra">{formatoKwh(f.mediaKwh)} €/kWh</strong> de media sin impuestos. A igual precio de potencia y sin servicios extra, una tarifa fija solo te compensa si cobra menos.</p>
+    </div>
+    <p class="nota">El PVPC se calcula con la media de los últimos {ventana.length} días publicados, del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. Es lo que ha costado, no una previsión.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section aria-labelledby="precios-titulo">
+    <h2 id="precios-titulo">Los precios del PVPC con los que comparamos</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Energía</th><th scope="col" class="num">€/kWh</th></tr></thead>
+      <tbody>
+        {PERIODOS.map((p) => <tr><td>{nombre[p]}<br /><span class="nota">{horario[p]}</span></td><td class="num cifra">{formatoKwh(energia[p])}</td></tr>)}
+      </tbody>
+    </table>
+    <table class="horas" style="margin-top:1rem">
+      <thead><tr><th scope="col">Potencia</th><th scope="col" class="num">€/kW y día</th></tr></thead>
+      <tbody>
+        <tr><td>Punta<br /><span class="nota">de 8 a 24 h, laborables</span></td><td class="num cifra">{potDia(potencia.punta)}</td></tr>
+        <tr><td>Valle<br /><span class="nota">el resto de las horas</span></td><td class="num cifra">{potDia(potencia.valle)}</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Sin impuestos. La energía es la media simple de las horas de cada periodo; en tu factura cada hora pesa según lo que gastes en ella.</p>
+  </section>
+
+  <section aria-labelledby="ejemplo-titulo">
+    <h2 id="ejemplo-titulo">Cómo se calcula, con un ejemplo</h2>
+    <p>{ejemplo.dias} días, {ejemplo.kw.punta} kW de potencia y {totalKwh} kWh ({PERIODOS.map((p) => `${ejemplo.kwh[p]} en ${p}`).join(', ').replace(/, ([^,]*)$/, ' y $1')}) con el PVPC:</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Importe</th></tr></thead>
+      <tbody>
+        <tr><td>Potencia</td><td class="num cifra">{eur(f.potencia)}</td></tr>
+        <tr><td>Energía</td><td class="num cifra">{eur(f.energia)}</td></tr>
+        <tr><td>Financiación del bono social</td><td class="num cifra">{eur(f.bonoSocial)}</td></tr>
+        <tr><td>Impuesto eléctrico, {pct(ie.tipo)} de lo anterior</td><td class="num cifra">{eur(f.electrico)}</td></tr>
+        <tr><td>Alquiler del contador</td><td class="num cifra">{eur(f.contador)}</td></tr>
+        <tr><td>IVA, {pct(iva.tipo)} de todo</td><td class="num cifra">{eur(f.iva)}</td></tr>
+        <tr><td><strong>Total</strong></td><td class="num cifra"><strong>{eur(f.total)}</strong></td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Cada línea se redondea por separado, así que la suma puede variar un céntimo.</p>
+  </section>
+
+  <EspacioAfiliado titulo="tarifas del mercado libre" detalle="Enlace al alta de compañías con programa aprobado, separado del resultado de la calculadora." programa="Octopus Energy (Tradedoubler) y otros, pendientes de alta" />
+
+  <section class="explicacion">
+    <h2>Qué mirar antes de cambiar</h2>
+    <ul>
+      <li><strong>Hasta cuándo vale el precio.</strong> Un descuento de bienvenida acaba; compara también con el precio que queda después.</li>
+      <li><strong>La permanencia.</strong> Mira si hay penalización por irte antes.</li>
+      <li><strong>Los servicios añadidos.</strong> Un mantenimiento o un seguro se pagan cada mes. Ponlos en “Servicios extra”.</li>
+      <li><strong>La época del año.</strong> El resultado sale de {ventana.length} días. Repítelo en otros meses antes de sacar conclusiones para todo el año.</li>
+    </ul>
+    <h2>Qué no incluye</h2>
+    <p>
+      No tiene en cuenta el bono social, la energía que viertas con placas solares ni los servicios de ajuste que algunas compañías cobran aparte.
+      Suponemos que la oferta también repercute la financiación del bono social y el alquiler de un contador monofásico. El IVA es el de la península y Baleares:
+      en <a href="/precio-luz-canarias/">Canarias</a>, Ceuta y Melilla los impuestos son otros. Sirve para potencias de hasta {datos.potenciaMaxKw} kW.
+    </p>
+    <p>¿Quieres ver ofertas de todas las compañías? La CNMC tiene un <a href="https://comparador.cnmc.gob.es" rel="nofollow">comparador oficial</a>.</p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio de la energía: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Horarios: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>.
+      Potencia: <a href={pj.url} rel="nofollow">peajes</a>, <a href={cg.url} rel="nofollow">cargos</a> y <a href={cc.url} rel="nofollow">comercialización</a>.
+      Bono social: <a href={bs.url} rel="nofollow">{bs.norma}</a>. Contador: <a href={ct.url} rel="nofollow">{ct.norma}</a>.
+      Impuestos: <a href={ie.url} rel="nofollow">{ie.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+    <p class="nota">
+      La <a href={iva.condicion.url} rel="nofollow">rebaja de impuestos prevista para diciembre de 2026</a> dependía de que la electricidad subiera más de un {pct(iva.condicion.umbral)} en octubre.
+      Subió un {pct(iva.condicion.ipcOctubre)}, según <a href={iva.condicion.urlIpc} rel="nofollow">un medio que cita al INE</a>, así que no se aplica.
+    </p>
+    <p>Mira también <a href="/pvpc/">qué es el PVPC y quién puede contratarlo</a> y si te corresponde <a href="/guias/bono-social/">el bono social</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-comparador" set:html={JSON.stringify({ pvpc, datos: { diasAnio: datos.diasAnio, bonoSocial: { eurAnio: bs.eurAnio }, contador: { eurMes: ct.eurMes }, impuestoElectrico: { tipo: ie.tipo, minimoEurKwh: ie.minimoEurKwh }, iva: { tipo: iva.tipo } }, maxKw: datos.potenciaMaxKw })} />
+  <script>
+    import { factura } from '../../../lib/factura.mjs';
+    const { pvpc, datos, maxKw } = JSON.parse(document.getElementById('datos-comparador')!.textContent!);
+    const form = document.getElementById('comparador') as HTMLFormElement;
+    const salida = document.getElementById('comparador-resultado')!;
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    const kwh4 = (v: number) => v.toLocaleString('es-ES', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    // null = vacío; NaN = no válido o fuera del rango del campo.
+    const leer = (n: string) => {
+      const c = campo(n);
+      if (c.value === '' && !c.validity.badInput) return null;
+      const v = Number(c.value);
+      return c.validity.badInput || v < Number(c.min) || v > Number(c.max) ? NaN : v;
+    };
+    const aviso = (t: string) => { salida.innerHTML = `<p class="nota">${t}</p>`; };
+
+    function calcular() {
+      const uso = {
+        dias: leer('dias') as number,
+        kw: { punta: leer('kwPunta') as number, valle: leer('kwValle') as number },
+        kwh: { punta: leer('kwh-punta') as number, llano: leer('kwh-llano') as number, valle: leer('kwh-valle') as number },
+      };
+      if ([uso.dias, uso.kw.punta, uso.kw.valle, uso.kwh.punta, uso.kwh.llano, uso.kwh.valle].some((v) => v === null || Number.isNaN(v))) {
+        return aviso(`Completa los días, la potencia (hasta ${maxKw} kW) y el consumo de los tres periodos. Si en alguno no gastaste, pon 0.`);
+      }
+      const a = factura(uso, pvpc, datos);
+      const media = a.mediaKwh === null ? '' : `<p>Con ese consumo, el PVPC sale a <strong class="cifra">${kwh4(a.mediaKwh)} €/kWh</strong> de media sin impuestos. A igual precio de potencia y sin servicios extra, una tarifa fija solo te compensa si cobra menos.</p>`;
+      const filaPvpc = `<li><span>Con el PVPC</span><strong class="cifra">${eur(a.total)}</strong></li>`;
+
+      const e = ['punta', 'llano', 'valle'].map((p) => leer(`oferta-${p}`));
+      const pot = [leer('ofertaPotPunta'), leer('ofertaPotValle')];
+      const extras = leer('extras');
+      if ([...e, ...pot, extras].some((v) => Number.isNaN(v))) return aviso('Revisa los precios de la oferta: hay alguno que no es válido. Van en euros, por ejemplo 0,15.');
+      if (e[0] === null || pot[0] === null || pot[1] === null) {
+        salida.innerHTML = `<ul class="calc-lista">${filaPvpc}</ul>${media}<p class="nota">Para comparar, escribe el precio de la energía y los dos precios de potencia de la oferta.</p>`;
+        return;
+      }
+      const oferta = { potencia: { punta: pot[0], valle: pot[1] }, energia: { punta: e[0], llano: e[1] ?? e[0], valle: e[2] ?? e[0] }, extrasMes: extras ?? 0 };
+      const b = factura(uso, oferta, datos);
+      const dif = Math.round((b.total - a.total) * 100) / 100;
+      const clase = (gana: boolean) => (dif === 0 ? '' : gana ? ' class="mejor"' : ' class="peor"');
+      salida.innerHTML = `<ul class="calc-lista"><li${clase(dif > 0)}><span>Con el PVPC</span><strong class="cifra">${eur(a.total)}</strong></li>`
+        + `<li${clase(dif < 0)}><span>Con la oferta</span><strong class="cifra">${eur(b.total)}</strong></li></ul>`
+        + (dif === 0 ? '<p>Las dos cuestan lo mismo con estos datos.</p>'
+          : `<p>En estos ${uso.dias} días, ${dif > 0 ? 'el PVPC' : 'la oferta'} sale <strong class="cifra">${eur(Math.abs(dif))}</strong> más barat${dif > 0 ? 'o' : 'a'}.</p>`)
+        + `<table class="horas"><thead><tr><th scope="col">Sin impuestos</th><th scope="col" class="num">PVPC</th><th scope="col" class="num">Oferta</th></tr></thead><tbody>`
+        + `<tr><td>Potencia</td><td class="num cifra">${eur(a.potencia)}</td><td class="num cifra">${eur(b.potencia)}</td></tr>`
+        + `<tr><td>Energía</td><td class="num cifra">${eur(a.energia)}</td><td class="num cifra">${eur(b.energia)}</td></tr>`
+        + (b.extras ? `<tr><td>Servicios extra</td><td class="num cifra">${eur(0)}</td><td class="num cifra">${eur(b.extras)}</td></tr>` : '')
+        + '</tbody></table>';
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

@@ -5,8 +5,12 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh,
+  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria, mediaPorHora,
 } from '../src/lib/precios.mjs';
+import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
+import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
+import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura } from '../src/lib/factura.mjs';
+import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -56,9 +60,151 @@ prueba('costeUso: 2000 W durante 1,5 h a 0,15 €/kWh = 0,45 €', () => {
   assert.equal(costeUso(2000, 1.5, 0.15), 0.45);
   assert.throws(() => costeUso(-1, 1, 1));
 });
+prueba('mejorBloque encuentra las horas seguidas más baratas', () => {
+  const f = prepararHoras(horas24.map((h, i) => ({ ...h, eurMWh: [5, 6, 7].includes(i) ? 10 : 200 })));
+  assert.deepEqual(mejorBloque(f, 3), { desde: '05', hasta: '08', media: 0.01 });
+  assert.equal(mejorBloque(f, 1).desde, '05');
+  assert.throws(() => mejorBloque(f, 0));
+});
+prueba('costeDesde suma horas enteras y fracciones', () => {
+  const p = [0.1, 0.2, 0.3];
+  assert.equal(costeDesde(p, 0, 1000, 2), 0.3);
+  assert.equal(costeDesde(p, 1, 2000, 1.5), 0.7);
+  assert.equal(costeDesde(p, 2, 1000, 2), null);
+  assert.throws(() => costeDesde(p, 0, 0, 1));
+});
+prueba('extremosInicio encuentra el inicio más barato y el más caro', () => {
+  const r = extremosInicio([0.3, 0.1, 0.1, 0.4], 1000, 2);
+  assert.deepEqual(r.mejor, { inicio: 1, coste: 0.2 });
+  assert.deepEqual(r.peor, { inicio: 2, coste: 0.5 });
+});
+prueba('mediaDiaria en €/kWh', () => assert.equal(mediaDiaria([{ eurMWh: 100 }, { eurMWh: 200 }]), 0.15));
+prueba('mediaPorHora promedia cada hora entre días', () => {
+  const d1 = { horas: horas24 };
+  const d2 = { horas: horas24.map((h) => ({ ...h, eurMWh: h.eurMWh + 100 })) };
+  const r = mediaPorHora([d1, d2]);
+  assert.equal(r.length, 24);
+  assert.deepEqual(r[0], { hora: '00', media: 0.15, n: 2 });
+  assert.equal(r[23].media, 0.38);
+  const corto = mediaPorHora([{ horas: horas24.slice(0, 23) }, d1]);
+  assert.equal(corto[23].n, 1);
+});
 prueba('formatoKwh usa coma decimal y 4 decimales', () => assert.equal(formatoKwh(0.16116), '0,1612'));
 prueba('sumarDias cruza fin de año', () => assert.equal(sumarDias('2026-12-31', 1), '2027-01-01'));
 prueba('fechaLarga en español', () => assert.equal(fechaLarga('2026-12-19'), 'sábado, 19 de diciembre de 2026'));
+
+// Butano. El BOE da 19,55 € para 127,7838 cts. €/kg con 15 €/t e IVA del 21 % (preámbulo del RDL 25/2026).
+const leer = async (n) => JSON.parse(await readFile(new URL(`../src/data/${n}`, import.meta.url), 'utf8'));
+const butano = await leer('butano.json');
+const bono = await leer('bono-social.json');
+prueba('conImpuestos reproduce los 19,55 € del BOE', () => {
+  assert.equal(conImpuestos(127.7838, 12.5, 15, 21), 19.55);
+  assert.equal(conImpuestos(127.7838, 12.5, 0, 21), 19.33);
+  assert.equal(sinImpuestos(127.7838, 12.5), 15.97);
+  assert.throws(() => conImpuestos(0, 12.5, 15, 21));
+});
+prueba('siguienteRevision: tercer martes, cada dos meses', () => {
+  assert.equal(siguienteRevision('2026-11-17'), '2027-01-19');
+  assert.equal(siguienteRevision('2026-09-15'), '2026-11-17');
+});
+prueba('butano.json: fechas en orden y cada una es la revisión que toca', () => {
+  butano.precios.forEach((p, i) => {
+    assert.ok(p.ctsKg > 50 && p.ctsKg < 300 && /^https:\/\/www\.boe\.es\//.test(p.url), p.desde);
+    if (i) assert.equal(siguienteRevision(butano.precios[i - 1].desde), p.desde);
+  });
+});
+prueba('butano: precio e impuesto en vigor según la fecha', () => {
+  assert.equal(precioVigente(butano.precios, '2026-11-16').desde, '2026-09-15');
+  assert.equal(precioVigente(butano.precios, '2026-11-17').desde, '2026-11-17');
+  assert.equal(precioVigente(butano.precios, '2020-01-01'), null);
+  assert.deepEqual(impuestoVigente(butano.hidrocarburos, '2027-01-10').eurTonelada, [0]);
+  assert.deepEqual(impuestoVigente(butano.hidrocarburos, '2027-02-01').eurTonelada, [15]);
+});
+
+// Bono social. Los límites de renta son los ejemplos que publica el MITECO en sus preguntas frecuentes.
+const limites = (h) => { const l = limitesRenta(h, bono.iprem14.eurAnuales, bono.multiplicadores); return [l.vulnerable, l.severo]; };
+prueba('limitesRenta coincide con los ejemplos del MITECO', () => {
+  assert.deepEqual(limites({ adultos: 1, menores: 0 }), [12600, 6300]);
+  assert.deepEqual(limites({ adultos: 2, menores: 1 }), [19320, 9660]);
+  assert.deepEqual(limites({ adultos: 2, menores: 2 }), [23520, 11760]);
+  assert.deepEqual(limites({ adultos: 1, menores: 0, circunstancia: true }), [21000, 10500]);
+  assert.deepEqual(limites({ adultos: 2, menores: 1, circunstancia: true }), [27720, 13860]);
+  assert.deepEqual(limites({ adultos: 2, menores: 2, circunstancia: true }), [31920, 15960]);
+  assert.throws(() => limites({ adultos: 0, menores: 1 }));
+});
+prueba('categoria del bono social', () => {
+  const c = (h, renta) => categoria({ adultos: 1, menores: 0, ...h }, renta, bono.iprem14.eurAnuales, bono.multiplicadores);
+  assert.equal(c({}, 12600), 'vulnerable');
+  assert.equal(c({}, 12601), null);
+  assert.equal(c({}, 6300), 'severo');
+  assert.equal(c({ familiaNumerosa: true }, 90000), 'vulnerable');
+  assert.equal(c({ familiaNumerosa: true }, 16800), 'severo');
+  assert.equal(c({ pensionistaMinima: true }, 8400), 'severo');
+  assert.equal(c({ imv: true }, 20000), 'vulnerable');
+});
+prueba('descuentoVigente vuelve al ordinario al terminar la prórroga', () => {
+  assert.equal(descuentoVigente(bono.descuentos, '2027-01-31').vulnerable, 42.5);
+  assert.equal(descuentoVigente(bono.descuentos, '2027-02-01').vulnerable, 35);
+});
+
+// Factura 2.0 TD. Periodos cotejados con el peaje por hora que publica ESIOS (archivo 70) los días 5, 8 y 23/12/2026.
+const luz = await leer('factura-luz.json');
+const cal = await leer('periodos-2td.json');
+const casi = (a, b, margen = 1e-6) => assert.ok(Math.abs(a - b) < margen, `${a} no es ${b}`);
+prueba('periodoEnergia: laborable, fin de semana y festivo nacional', () => {
+  assert.equal(periodoEnergia('2026-12-23', '07', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-23', '08', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-23', '10', cal), 'punta');
+  assert.equal(periodoEnergia('2026-12-23', '14', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-23', '21', cal), 'punta');
+  assert.equal(periodoEnergia('2026-12-23', '22', cal), 'llano');
+  assert.equal(periodoEnergia('2026-12-05', '12', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-08', '12', cal), 'valle');
+  assert.equal(periodoEnergia('2026-12-07', '12', cal), 'punta');
+  assert.equal(new Set(Object.values(cal.horas).flat()).size, 24);
+});
+prueba('mediasPorPeriodo separa las horas de cada periodo', () => {
+  // Miércoles con 100 + 10·hora €/MWh. Punta y llano suman 124 horas de reloj entre 8: 255 €/MWh de media; valle, 135.
+  // Se añaden 50 €/MWh a las 8, 9, 14 a 17, 22 y 23 h para distinguir el llano: 305.
+  const llano = [8, 9, 14, 15, 16, 17, 22, 23];
+  const horas = horas24.map((h, i) => ({ inicio: h.inicio.replace('2026-12-19', '2026-12-23'), eurMWh: h.eurMWh + (llano.includes(i) ? 50 : 0) }));
+  assert.deepEqual(mediasPorPeriodo([{ fecha: '2026-12-23', horas }], cal), { punta: 0.255, llano: 0.305, valle: 0.135 });
+});
+prueba('potenciaPvpc suma peajes, cargos y comercialización', () => {
+  const p = potenciaPvpc(luz);
+  casi(p.punta * 365, 30.817413);
+  casi(p.valle * 365, 0.725423);
+});
+prueba('factura: ejemplo hecho a mano', () => {
+  // 30 días, 4 kW a 0,10 y 0,05 €/kW día = 18 €; 100+50+50 kWh a 0,20/0,15/0,10 = 32,50 €; bono social 0,740654 €.
+  // Impuesto eléctrico: 51,240654 × 5,11269632 % = 2,619779. Contador 0,798904. Extras 5 €/mes = 4,931507.
+  // Base 59,590844; IVA 12,514077; total 72,104922.
+  const uso = { dias: 30, kw: { punta: 4, valle: 4 }, kwh: { punta: 100, llano: 50, valle: 50 } };
+  const oferta = { potencia: { punta: 0.1, valle: 0.05 }, energia: { punta: 0.2, llano: 0.15, valle: 0.1 }, extrasMes: 5 };
+  const f = factura(uso, oferta, luz);
+  assert.deepEqual([f.potencia, f.energia, f.bonoSocial, f.electrico, f.contador, f.extras, f.iva, f.total], [18, 32.5, 0.74, 2.62, 0.8, 4.93, 12.51, 72.1]);
+  casi(f.mediaKwh, 0.1625);
+  assert.throws(() => factura({ ...uso, dias: 0 }, oferta, luz));
+  assert.throws(() => factura({ ...uso, kwh: { ...uso.kwh, valle: NaN } }, oferta, luz));
+});
+prueba('factura sin consumo no divide entre cero', () => {
+  const f = factura({ dias: 30, kw: { punta: 1, valle: 1 }, kwh: { punta: 0, llano: 0, valle: 0 } }, { potencia: { punta: 0.1, valle: 0.1 }, energia: { punta: 0.2, llano: 0.2, valle: 0.2 } }, luz);
+  assert.equal(f.energia, 0);
+  assert.equal(f.mediaKwh, null);
+});
+prueba('conImpuestosLuz con IVA y con IGIC cero', () => {
+  casi(conImpuestosLuz(10, luz), 12.718636, 1e-5);
+  casi(conImpuestosLuz(10, luz, 0), 10.51127, 1e-5);
+});
+prueba('planCarga: 9 kWh con un 10 % de pérdidas a 5 kW son 2 horas', () => {
+  casi(kwhEnchufe(9, 10), 10);
+  const p = planCarga([0.3, 0.1, 0.1, 0.4], { kwhBateria: 9, perdidasPct: 10, kw: 5 });
+  assert.equal(p.horas, 2);
+  assert.deepEqual(p.mejor, { inicio: 1, coste: 1 });
+  assert.deepEqual(p.peor, { inicio: 2, coste: 2.5 });
+  assert.equal(planCarga([0.1], { kwhBateria: 9, perdidasPct: 10, kw: 5 }).mejor, null);
+  assert.throws(() => kwhEnchufe(9, 100));
+});
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).
 async function jsonsDe(dir) {

@@ -1,0 +1,104 @@
+---
+import Base from '../../layouts/Base.astro';
+import PanelDia from '../../components/PanelDia.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto, mediaPorHora } from '../../lib/precios.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia, esHoy, manana, anterior } = diaReferencia(hoy);
+const sinFecha = (f) => fechaLarga(f).replace(/^[^,]+, /, '');
+const r = resumenDia(prepararHoras(dia.horas));
+
+// Media de cada hora en los últimos 30 días publicados hasta el día mostrado.
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const porHora = mediaPorHora(ventana);
+const maxHora = Math.max(...porHora.map((h) => h.media));
+const ordenHoras = [...porHora].sort((a, b) => a.media - b.media);
+const baratas = ordenHoras.slice(0, 3);
+const caras = ordenHoras.slice(-3).reverse();
+const lista = (hs) => hs.map((h) => `${h.hora}:00`).join(', ').replace(/, ([^,]*)$/, ' y $1');
+
+const titulo = `Precio de la luz por horas hoy, ${sinFecha(dia.fecha)}`;
+const descripcion = `Precio de la luz (PVPC) hora a hora del ${fechaLarga(dia.fecha)}${manana ? ' y de mañana' : ''}, y la media de cada hora en los últimos ${ventana.length} días.`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: `Precio PVPC por horas del ${dia.fecha} y media horaria de ${ventana.length} días`,
+  description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, por horas, en euros por kWh.',
+  temporalCoverage: `${ventana[0].fecha}/${(manana ?? dia).fecha}`,
+  isBasedOn: dia.url,
+  creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
+};
+const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio de la luz por horas, {fechaLarga(dia.fecha)}</h1>
+  {!esHoy && (
+    <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
+  )}
+  <p>
+    Precio de cada hora del PVPC en la península, en euros por kWh. La media del día es
+    <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong>; la hora más barata es de {franjaTexto(r.min.hora)}
+    y la más cara de {franjaTexto(r.max.hora)}.
+    {manana ? <> Más abajo tienes también <a href="#manana">las horas de mañana</a>.</> : <> El precio de mañana aparece en <a href="/precio-luz-manana/">su página</a> cuando Red Eléctrica lo publica, hacia las 20:45.</>}
+  </p>
+
+  <PanelDia dia={dia} id="panel-hoy" anterior={anterior} etiqueta="del día">
+    <EspacioAnuncio slot="tras-resumen" nombre="bloque 1" formato="Horizontal adaptable, tras el resumen." alto="100px" />
+  </PanelDia>
+
+  {manana && (
+    <section id="manana" aria-labelledby="manana-titulo">
+      <h2 id="manana-titulo">Mañana, {fechaLarga(manana.fecha)}</h2>
+      <PanelDia dia={manana} id="panel-manana" anterior={dia} etiqueta="de mañana" />
+    </section>
+  )}
+
+  <EspacioAnuncio nombre="bloque 2" formato="Dentro del contenido, antes de la media por horas." alto="250px" />
+
+  <section aria-labelledby="media-hora-titulo">
+    <h2 id="media-hora-titulo">Qué horas suelen ser más baratas</h2>
+    <p>
+      Media de cada hora en los últimos {ventana.length} días publicados, del {fechaDe(ventana[0].fecha)} al {fechaDe(ventana.at(-1).fecha)}.
+      En ese periodo las horas más baratas de media fueron las {lista(baratas)}, y las más caras las {lista(caras)}.
+      Es una referencia de lo que ha pasado, no una previsión: el precio de cada día puede ser distinto.
+    </p>
+    <table class="horas">
+      <thead><tr><th scope="col">Hora</th><th scope="col" class="barra-celda"><span class="nota">Comparación</span></th><th scope="col" style="text-align:right">Media €/kWh</th></tr></thead>
+      <tbody>
+        {porHora.map((h) => (
+          <tr>
+            <td>{franjaTexto(h.hora)}</td>
+            <td class="barra-celda" aria-hidden="true">
+              <div class="barrita" style={`width:${Math.max(4, Math.round((h.media / maxHora) * 100))}%;background:var(--medidor)`}></div>
+            </td>
+            <td class="precio cifra">{formatoKwh(h.media)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cómo usar el precio por horas</h2>
+    <p>
+      Con el PVPC cada hora tiene su precio, así que el mismo uso cuesta distinto según cuándo lo hagas.
+      Lo que más se nota es lo que gasta mucho durante bastante tiempo: lavadora, lavavajillas, horno, termo eléctrico o la carga de un coche.
+      En <a href="/">la portada</a> tienes una calculadora para ver cuánto cuesta un aparato según la hora a la que lo pongas,
+      y otra para <a href="/calculadoras/cargar-coche-electrico/">la carga de un coche eléctrico</a>. En las islas, consulta <a href="/precio-luz-canarias/">el precio en Canarias</a>.
+    </p>
+    <p>
+      Los colores marcan el tercio más barato del día (verde), el intermedio (ámbar) y el más caro (rojo), comparando solo las horas de ese día.
+      Para saber qué es exactamente un kWh y cuánto pagas por él, mira <a href="/precio-kwh-hoy/">el precio del kWh hoy</a>.
+    </p>
+    <p class="nota">
+      Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, término de facturación de energía activa del PVPC 2.0TD, península.
+      Revisado por este sitio el {fechaDe(dia.revisado)}. La media por horas la calcula este sitio con los datos diarios de Red Eléctrica.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 3" formato="Horizontal adaptable al final del contenido." alto="100px" />
+</Base>
