@@ -16,7 +16,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
-- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `coche.mjs`, `seo.mjs`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `coche.mjs`, `gas.mjs`, `seo.mjs`.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
 - `scripts/probar.mjs`: corre antes del build; prueba los cálculos y valida fuente, enlace y fecha de cada JSON.
@@ -25,6 +25,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Datos que se actualizan a mano
 - `butano.json`: con cada resolución del BOE (tercer martes de enero, marzo, mayo, julio, septiembre y noviembre). Revisar también el impuesto sobre hidrocarburos.
+- `tur-gas.json`: cada trimestre (1 de enero, abril, julio y octubre), añadir la resolución del BOE a `revisiones` con su deuda acumulada si la publica. Revisar IVA e impuesto sobre hidrocarburos.
 - `bono-social.json`: cuando venza o se prorrogue el descuento reforzado (campo `hasta`) y si cambia el IPREM.
 - `factura-luz.json`: cada enero, peajes (CNMC), cargos y bono social (órdenes TED) y el campo `vigencia`; IVA e impuesto eléctrico si cambia la norma. Pasada la vigencia, el comparador avisa solo.
 - `periodos-2td.json`: cada otoño, festivos nacionales de fecha fija del año siguiente (calendario laboral del BOE).

@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria, mediaPorHora,
+  aKwh, horaLocal, franjaTexto, prepararHoras, resumenDia, horasMasBaratas, costeUso, formatoKwh, mejorBloque, costeDesde, extremosInicio, mediaDiaria, mediaPorHora, tramosBaratos, vecesBarata,
 } from '../src/lib/precios.mjs';
 import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
 import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
-import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura } from '../src/lib/factura.mjs';
+import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros } from '../src/lib/factura.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
+import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -204,6 +205,60 @@ prueba('planCarga: 9 kWh con un 10 % de pérdidas a 5 kW son 2 horas', () => {
   assert.deepEqual(p.peor, { inicio: 2, coste: 2.5 });
   assert.equal(planCarga([0.1], { kwhBateria: 9, perdidasPct: 10, kw: 5 }).mejor, null);
   assert.throws(() => kwhEnchufe(9, 100));
+});
+
+prueba('esLaborable: jueves sí; Navidad y sábado no', () => {
+  assert.equal(esLaborable('2026-12-24', cal), true);
+  assert.equal(esLaborable('2026-12-25', cal), false);
+  assert.equal(esLaborable('2026-12-26', cal), false);
+});
+prueba('repartoFactura suma 100 y ahorros coincide con la cuenta a mano', () => {
+  // 1 kW menos: 30 días × 0,15 € = 4,50 €; con impuestos × 1,0511269632 × 1,21 = 5,72 €.
+  // 25 % de 100 kWh de punta a valle: 25 × 0,10 = 2,50 € → 3,18 €. 10 % menos: 3,25 € → 4,13 €.
+  const uso = { dias: 30, kw: { punta: 4, valle: 4 }, kwh: { punta: 100, llano: 50, valle: 50 } };
+  const precio = { potencia: { punta: 0.1, valle: 0.05 }, energia: { punta: 0.2, llano: 0.15, valle: 0.1 } };
+  casi(Object.values(repartoFactura(factura(uso, precio, luz))).reduce((a, b) => a + b, 0), 100, 0.05);
+  const a = ahorros(uso, precio, luz);
+  casi(a.potencia, 5.72, 0.011); casi(a.mover, 3.18, 0.011); casi(a.gastar, 4.13, 0.011);
+  assert.equal(ahorros({ ...uso, kw: { punta: 0, valle: 0 } }, precio, luz).potencia, 0);
+});
+
+// Horas baratas
+prueba('tramosBaratos agrupa horas seguidas', () => {
+  const f = prepararHoras(horas24.map((h, i) => ({ ...h, eurMWh: [0, 1, 2, 13, 14, 15, 22, 23].includes(i) ? 50 : 200 + i })));
+  assert.deepEqual(tramosBaratos(f), [
+    { desde: '00', hasta: '03', n: 3, media: 0.05 }, { desde: '13', hasta: '16', n: 3, media: 0.05 }, { desde: '22', hasta: '00', n: 2, media: 0.05 },
+  ]);
+});
+prueba('vecesBarata cuenta días por hora', () => {
+  const v = vecesBarata([{ horas: horas24 }, { horas: horas24 }]);
+  assert.equal(v.length, 24);
+  assert.deepEqual([v[0].veces, v[7].veces, v[8].veces], [2, 2, 0]);
+});
+
+// TUR de gas
+const tur = await leer('tur-gas.json');
+prueba('TUR: tramos, trimestres y conversión de gigajulios', () => {
+  assert.deepEqual([0, 5000, 5001, 15000, 50000, 50001].map((k) => tramoTur(k, tur.tramos)), [0, 0, 1, 1, 2, -1]);
+  assert.throws(() => tramoTur(NaN, tur.tramos));
+  assert.equal(siguienteTrimestre('2026-10-01'), '2027-01-01');
+  assert.equal(siguienteTrimestre('2026-01-01'), '2026-04-01');
+  casi(eurGjAKwh(0.65), 0.00234);
+});
+prueba('TUR: 8.000 kWh con la tarifa de octubre de 2026, hecho a mano', () => {
+  // Fijo 98,04; gas 403,42096; hidrocarburos 18,72; base 520,18096; IVA 109,238; total 629,42.
+  const c = costeAnualTur(8000, 1, tur.revisiones.find((r) => r.desde === '2026-10-01'), 0.65, 21);
+  assert.deepEqual(c, { fijo: 98.04, variable: 403.42, hidrocarburos: 18.72, iva: 109.24, total: 629.42 });
+  assert.equal(deudaSalida(3000, 2.051412, 21), 74.47);
+});
+prueba('tur-gas.json: revisiones trimestrales, en orden y completas', () => {
+  tur.revisiones.forEach((r, i) => {
+    assert.ok(/^https:\/\/www\.boe\.es\//.test(r.url), r.desde);
+    assert.equal(r.fijoEurMes.length, tur.tramos.length);
+    assert.equal(r.variableCtsKwh.length, tur.tramos.length);
+    assert.ok(r.variableCtsKwh.every((v) => v > 1 && v < 30), r.desde);
+    if (i) assert.equal(siguienteTrimestre(tur.revisiones[i - 1].desde), r.desde);
+  });
 });
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).

@@ -27,7 +27,7 @@ const antes = sinImpuestos(vigente.ctsKg, envaseKg);
 const cambio = antes - sinImpuestos(anterior.ctsKg, envaseKg);
 
 // Próximo tramo del impuesto ya publicado, si empieza antes de la siguiente revisión.
-const siguienteTramo = datos.hidrocarburos.tramos.find((t) => t.desde > hoy && t.desde < revision && t.eurTonelada.length === 1);
+const siguienteTramo = datos.hidrocarburos.tramos.find((t) => t.desde > hoy && t.desde < revision && t.eurTonelada.length === 1 && t.eurTonelada[0] !== impuesto.eurTonelada.at(-1));
 const precioSiguiente = siguienteTramo && conImpuestos(vigente.ctsKg, envaseKg, siguienteTramo.eurTonelada[0], iva.tipo);
 
 const topeActivo = hoy <= tope.hasta;
@@ -89,6 +89,13 @@ const jsonLd = grafo(faqPage(preguntas));
         {finales.map((f, i) => <>{i > 0 && (i === finales.length - 1 ? ' o ' : ', ')}<span class="cifra">{euros(f.precio)}</span></>)}.
       </p>
     </div>
+  )}
+  {impuesto.condicion && (
+    <p>
+      Este mes el impuesto sobre hidrocarburos de este gas es de {impuesto.eurTonelada[0].toLocaleString('es-ES')} € por tonelada. La norma lo baja si el gas licuado
+      sube más de un {impuesto.condicion.umbral} % en octubre, y subió un {impuesto.condicion.ipcOctubre.toLocaleString('es-ES')} %, según
+      {' '}<a href={impuesto.condicion.urlIpc} rel="nofollow">una asesoría fiscal que cita al INE</a>. No hemos podido comprobarlo en el INE.
+    </p>
   )}
   {siguienteTramo && (
     <p>
@@ -165,6 +172,6 @@ const jsonLd = grafo(faqPage(preguntas));
       Reparto y bombonas incluidas: <a href={datos.miteco} rel="nofollow">Ministerio para la Transición Ecológica</a>.
       El precio con impuestos es un cálculo nuestro con esos datos. Revisado el {fechaCorta(datos.revisado)}.
     </p>
-    <p>¿Calientas también con electricidad? Mira <a href="/">el precio de la luz hoy por horas</a> y si te corresponde <a href="/guias/bono-social/">el bono social</a>.</p>
+    <p>Si tienes gas canalizado, mira <a href="/gas/tarifa-tur-gas/">la tarifa regulada de gas natural (TUR)</a>. ¿Calientas también con electricidad? Mira <a href="/">el precio de la luz hoy por horas</a> y si te corresponde <a href="/guias/bono-social/">el bono social</a>.</p>
   </section>
 </Base>

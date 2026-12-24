@@ -1,7 +1,7 @@
 {
   "fuente": "BOE, resoluciones de la Dirección General de Política Energética y Minas sobre el precio máximo del butano envasado",
   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23896",
-  "revisado": "2026-12-22",
+  "revisado": "2026-12-24",
   "envaseKg": 12.5,
   "precios": [
     {
@@ -83,11 +83,14 @@
         "desde": "2026-12-01",
         "hasta": "2026-12-31",
         "eurTonelada": [
-          0,
-          5.25,
-          15
+          0
         ],
         "norma": "Real Decreto-ley 25/2026",
+        "condicion": {
+          "umbral": 15,
+          "ipcOctubre": 16.1,
+          "urlIpc": "https://www.fide.es/2026/11/19/diciembre-medidas-para-paliar-los-efectos-del-incremento-de-precios-por-la-crisis-de-oriente-medio/"
+        },
         "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265"
       },
       {
