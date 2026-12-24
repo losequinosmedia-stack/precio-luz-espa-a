@@ -1,0 +1,162 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import datos from '../../../data/factura-luz.json';
+import cal from '../../../data/periodos-2td.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
+import { formatoKwh } from '../../../lib/precios.mjs';
+import { factura, mediasPorPeriodo, potenciaPvpc, repartoFactura, ahorros, PERIODOS } from '../../../lib/factura.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const pvpc = { potencia: potenciaPvpc(datos), energia: mediasPorPeriodo(ventana, cal) };
+const caducado = hoy > datos.vigencia.hasta;
+const { impuestoElectrico: ie, iva, bonoSocial: bs, contador: ct } = datos;
+
+// Ejemplo editable: no representa un consumo medio oficial.
+const ejemplo = { dias: 30, kw: { punta: 4, valle: 4 }, kwh: { punta: 70, llano: 60, valle: 120 } };
+const f = factura(ejemplo, pvpc, datos);
+const reparto = repartoFactura(f);
+const ahorro = ahorros(ejemplo, pvpc, datos);
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const pct = (v, max = 2) => `${v.toLocaleString('es-ES', { maximumFractionDigits: max })} %`;
+const seis = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+
+const titulo = 'Calculadora de la factura de la luz con el PVPC';
+const descripcion = 'Calcula tu factura de la luz con la tarifa regulada: potencia, consumo e impuestos línea a línea, y cuánto ahorras si bajas potencia o cambias de horas.';
+const preguntas = [
+  { p: '¿Cómo se calcula la factura de la luz?', r: 'Se suman la potencia contratada, que se paga por días, y la energía, que se paga por kWh. Se añaden la financiación del bono social, el impuesto eléctrico y el alquiler del contador. Sobre todo eso se aplica el IVA.' },
+  { p: '¿Por qué pago aunque no gaste nada?', r: 'Por la potencia contratada, la financiación del bono social y el contador, que se cobran todos los días. En la calculadora puedes verlo: pon 0 kWh en los tres periodos.' },
+  { p: '¿Por qué no coincide con mi recibo?', r: `Lo más habitual es que tu factura sea de otras fechas. Aquí usamos el precio medio de los últimos ${ventana.length} días, y en el PVPC cada kWh se cobra al precio de su hora. También cambia si estás en el mercado libre, tienes servicios añadidos o cobras el bono social.` },
+  { p: '¿Me conviene bajar la potencia?', r: 'Se ahorra todos los meses, pero si te quedas corto salta el corte al encender varios aparatos. Antes de cambiarla, mira en la web de tu distribuidora la potencia máxima que has usado en los últimos meses.' },
+  { p: '¿Qué son punta, llano y valle?', r: 'Los tres periodos del peaje de energía. En días laborables, punta es de 10 a 14 h y de 18 a 22 h; valle, de 0 a 8 h; y llano, el resto. Los fines de semana y festivos nacionales de fecha fija todo es valle.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de la factura de la luz',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Calculadora de la factura de la luz</h1>
+  <p>Pon los datos de tu recibo y verás cuánto sale con el PVPC, línea a línea, y qué cambio te ahorra más. Lo que escribes no sale de tu navegador.</p>
+  {caducado && (
+    <p class="aviso" role="status">Los peajes, cargos e impuestos de esta calculadora son los de {datos.vigencia.desde.slice(0, 4)}. Todavía no hemos incorporado los del año nuevo, así que el resultado es aproximado.</p>
+  )}
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Tus datos</h2>
+    <form id="factura" novalidate>
+      <div class="calc-form">
+        <label>Días de la factura <input type="number" name="dias" inputmode="numeric" min="1" max="366" step="1" value={ejemplo.dias} /></label>
+        <label>Potencia punta <span class="campo"><input type="number" name="kwPunta" inputmode="decimal" min="0" max={datos.potenciaMaxKw} step="any" value={ejemplo.kw.punta} /><span>kW</span></span></label>
+        <label>Potencia valle <span class="campo"><input type="number" name="kwValle" inputmode="decimal" min="0" max={datos.potenciaMaxKw} step="any" value={ejemplo.kw.valle} /><span>kW</span></span></label>
+        {PERIODOS.map((p) => (
+          <label>{`Consumo ${p}`} <span class="campo"><input type="number" name={`kwh-${p}`} inputmode="decimal" min="0" max="20000" step="any" value={ejemplo.kwh[p]} /><span>kWh</span></span></label>
+        ))}
+      </div>
+      <p class="nota">Lo que viene escrito es un ejemplo: cámbialo por lo tuyo.</p>
+    </form>
+    <p id="factura-aviso" class="aviso" role="status" hidden>Completa los días, la potencia (hasta {datos.potenciaMaxKw} kW) y el consumo de los tres periodos. Si en alguno no gastaste, pon 0.</p>
+    <div id="factura-resultado" aria-live="polite">
+      <table class="horas">
+        <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Importe</th></tr></thead>
+        <tbody>
+          <tr><td>Potencia</td><td class="num cifra" data-linea="potencia">{eur(f.potencia)}</td></tr>
+          <tr><td>Energía</td><td class="num cifra" data-linea="energia">{eur(f.energia)}</td></tr>
+          <tr><td>Financiación del bono social</td><td class="num cifra" data-linea="bonoSocial">{eur(f.bonoSocial)}</td></tr>
+          <tr><td>Impuesto eléctrico</td><td class="num cifra" data-linea="electrico">{eur(f.electrico)}</td></tr>
+          <tr><td>Alquiler del contador</td><td class="num cifra" data-linea="contador">{eur(f.contador)}</td></tr>
+          <tr><td>IVA, {pct(iva.tipo)}</td><td class="num cifra" data-linea="iva">{eur(f.iva)}</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num cifra"><strong data-linea="total">{eur(f.total)}</strong></td></tr>
+        </tbody>
+      </table>
+      <p>
+        De cada 100 €, <span class="cifra" data-reparto="energia">{Math.round(reparto.energia)}</span> son energía, <span class="cifra" data-reparto="potencia">{Math.round(reparto.potencia)}</span> potencia,{' '}
+        <span class="cifra" data-reparto="impuestos">{Math.round(reparto.impuestos)}</span> impuestos y <span class="cifra" data-reparto="otros">{Math.round(reparto.otros)}</span> bono social y contador.
+      </p>
+      <h3>Qué te ahorra más en esa factura</h3>
+      <ul class="calc-lista">
+        <li><span>Bajar 1 kW la potencia, en punta y valle</span><strong class="cifra" data-ahorro="potencia">{eur(ahorro.potencia)}</strong></li>
+        <li><span>Pasar a valle una cuarta parte de lo que gastas en punta</span><strong class="cifra" data-ahorro="mover">{eur(ahorro.mover)}</strong></li>
+        <li><span>Gastar un 10 % menos en todos los periodos</span><strong class="cifra" data-ahorro="gastar">{eur(ahorro.gastar)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">Usa el PVPC medio del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. Cada línea se redondea por separado, así que la suma puede variar un céntimo.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section class="explicacion">
+    <h2>De dónde sale cada línea</h2>
+    <ul>
+      <li><strong>Potencia.</strong> Los kW contratados por los días y por el precio de cada periodo: {seis(pvpc.potencia.punta)} € por kW y día en punta y {seis(pvpc.potencia.valle)} € en valle. Incluye peajes, cargos y el margen de comercialización.</li>
+      <li><strong>Energía.</strong> Los kWh por su precio. Media de los últimos {ventana.length} días: {formatoKwh(pvpc.energia.punta)} €/kWh en punta, {formatoKwh(pvpc.energia.llano)} en llano y {formatoKwh(pvpc.energia.valle)} en valle.</li>
+      <li><strong>Financiación del bono social.</strong> {eur(bs.eurAnio)} al año por contrato, lo recibas o no.</li>
+      <li><strong>Impuesto eléctrico.</strong> Un {pct(ie.tipo)} de las tres líneas anteriores.</li>
+      <li><strong>Contador.</strong> {eur(ct.eurMes)} al mes si es monofásico y de alquiler.</li>
+      <li><strong>IVA.</strong> Un {pct(iva.tipo)} de todo, también del impuesto eléctrico.</li>
+    </ul>
+    <h2>Qué no incluye</h2>
+    <p>
+      El descuento del <a href="/guias/bono-social/">bono social</a>, los servicios añadidos y la compensación de placas solares. Vale para la península y Baleares con hasta {datos.potenciaMaxKw} kW;
+      en <a href="/precio-luz-canarias/">Canarias</a>, Ceuta y Melilla los impuestos son otros. Si tienes una oferta del mercado libre, ponla en el <a href="/calculadoras/comparador-tarifas-luz/">comparador de tarifas</a>.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Energía: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Horarios: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>.
+      Potencia: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
+      Bono social: <a href={bs.url} rel="nofollow">{bs.norma}</a>. Contador: <a href={ct.url} rel="nofollow">{ct.norma}</a>.
+      Impuestos: <a href={ie.url} rel="nofollow">{ie.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+    <p>Para mover consumo, mira <a href="/horas-mas-baratas-luz/">las horas más baratas de la luz</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-factura" set:html={JSON.stringify({ pvpc, datos: { diasAnio: datos.diasAnio, bonoSocial: { eurAnio: bs.eurAnio }, contador: { eurMes: ct.eurMes }, impuestoElectrico: { tipo: ie.tipo, minimoEurKwh: ie.minimoEurKwh }, iva: { tipo: iva.tipo } } })} />
+  <script>
+    import { factura, repartoFactura, ahorros } from '../../../lib/factura.mjs';
+    const { pvpc, datos } = JSON.parse(document.getElementById('datos-factura')!.textContent!);
+    const form = document.getElementById('factura') as HTMLFormElement;
+    const salida = document.getElementById('factura-resultado')!;
+    const aviso = document.getElementById('factura-aviso')!;
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    const leer = (n: string) => {
+      const c = form.elements.namedItem(n) as HTMLInputElement;
+      const v = Number(c.value);
+      return c.value === '' || c.validity.badInput || v < Number(c.min) || v > Number(c.max) ? NaN : v;
+    };
+    function calcular() {
+      const uso = {
+        dias: leer('dias'),
+        kw: { punta: leer('kwPunta'), valle: leer('kwValle') },
+        kwh: { punta: leer('kwh-punta'), llano: leer('kwh-llano'), valle: leer('kwh-valle') },
+      };
+      const mal = [uso.dias, ...Object.values(uso.kw), ...Object.values(uso.kwh)].some(Number.isNaN);
+      aviso.hidden = !mal;
+      salida.hidden = mal;
+      if (mal) return;
+      const f: Record<string, any> = factura(uso, pvpc, datos);
+      const r: Record<string, number> = repartoFactura(f);
+      const a: Record<string, number> = ahorros(uso, pvpc, datos);
+      salida.querySelectorAll<HTMLElement>('[data-linea]').forEach((e) => { e.textContent = eur(f[e.dataset.linea!]); });
+      salida.querySelectorAll<HTMLElement>('[data-reparto]').forEach((e) => { e.textContent = String(Math.round(r[e.dataset.reparto!])); });
+      salida.querySelectorAll<HTMLElement>('[data-ahorro]').forEach((e) => { e.textContent = eur(a[e.dataset.ahorro!]); });
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

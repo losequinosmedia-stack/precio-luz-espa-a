@@ -3,10 +3,15 @@
 const cent = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 export const PERIODOS = ['punta', 'llano', 'valle'];
 
+/** true si la fecha AAAA-MM-DD es de lunes a viernes y no es festivo nacional de fecha fija. */
+export function esLaborable(fecha, cal) {
+  const diaSemana = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+  return diaSemana !== 0 && diaSemana !== 6 && !cal.festivos.includes(fecha);
+}
+
 /** Periodo del término de energía ('punta', 'llano' o 'valle') de una hora "HH" en una fecha AAAA-MM-DD. */
 export function periodoEnergia(fecha, hora, cal) {
-  const diaSemana = new Date(`${fecha}T12:00:00Z`).getUTCDay();
-  if (diaSemana === 0 || diaSemana === 6 || cal.festivos.includes(fecha)) return 'valle';
+  if (!esLaborable(fecha, cal)) return 'valle';
   const p = PERIODOS.find((x) => cal.horas[x].includes(Number(hora)));
   if (!p) throw new RangeError(`hora no válida: ${hora}`);
   return p;
@@ -63,5 +68,28 @@ export function factura(uso, precio, d) {
     potencia: cent(potencia), energia: cent(energia), bonoSocial: cent(bonoSocial), electrico: cent(electrico),
     contador: cent(contador), extras: cent(extras), iva: cent(iva), total: cent(base + iva),
     mediaKwh: kwh > 0 ? energia / kwh : null,
+  };
+}
+
+/** Reparto porcentual del total de una factura: energía, potencia, impuestos y otros (bono social, contador y extras). */
+export function repartoFactura(f) {
+  if (!(f.total > 0)) return { energia: 0, potencia: 0, impuestos: 0, otros: 0 };
+  const de = (v) => (v / f.total) * 100;
+  return { energia: de(f.energia), potencia: de(f.potencia), impuestos: de(f.electrico + f.iva), otros: de(f.bonoSocial + f.contador + f.extras) };
+}
+
+/**
+ * Ahorro en euros, sobre la misma factura, de tres cambios: bajar 1 kW la potencia (sin pasar de cero),
+ * mover a valle el 25 % del consumo en punta y gastar un 10 % menos en todos los periodos.
+ * Puede ser negativo si el valle sale más caro que la punta.
+ */
+export function ahorros(uso, precio, d) {
+  const total = (u) => factura({ ...uso, ...u }, precio, d).total;
+  const base = total({});
+  const { punta, llano, valle } = uso.kwh;
+  return {
+    potencia: cent(base - total({ kw: { punta: Math.max(0, uso.kw.punta - 1), valle: Math.max(0, uso.kw.valle - 1) } })),
+    mover: cent(base - total({ kwh: { punta: punta * 0.75, llano, valle: valle + punta * 0.25 } })),
+    gastar: cent(base - total({ kwh: { punta: punta * 0.9, llano: llano * 0.9, valle: valle * 0.9 } })),
   };
 }

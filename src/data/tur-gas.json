@@ -1,0 +1,76 @@
+{
+  "fuente": "BOE, resoluciones de la Dirección General de Política Energética y Minas sobre la tarifa de último recurso de gas natural",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20389",
+  "revisado": "2026-12-24",
+  "limiteKwhAnio": 50000,
+  "tramos": [
+    { "nombre": "TUR.1", "hastaKwh": 5000 },
+    { "nombre": "TUR.2", "hastaKwh": 15000 },
+    { "nombre": "TUR.3", "hastaKwh": 50000 }
+  ],
+  "revisiones": [
+    {
+      "desde": "2026-01-01",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26707",
+      "fijoEurMes": [3.93, 8.11, 18.82],
+      "variableCtsKwh": [4.259578, 4.049688, 3.705623]
+    },
+    {
+      "desde": "2026-04-01",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-7193",
+      "fijoEurMes": [3.93, 8.11, 18.82],
+      "variableCtsKwh": [3.822924, 3.613034, 3.26897]
+    },
+    {
+      "desde": "2026-07-01",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-14233",
+      "fijoEurMes": [3.93, 8.11, 18.82],
+      "variableCtsKwh": [4.329798, 4.119908, 3.775844]
+    },
+    {
+      "desde": "2026-10-01",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20389",
+      "fijoEurMes": [3.83, 8.17, 19.32],
+      "variableCtsKwh": [5.25259, 5.042762, 4.698799],
+      "deudaCtsKwh": 2.051412
+    }
+  ],
+  "limiteMateriaPrima": {
+    "octubrePct": 35,
+    "eneroPct": 15,
+    "norma": "Real Decreto-ley 25/2026, artículo 1",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265"
+  },
+  "hidrocarburos": {
+    "eurGigajulio": 0.65,
+    "norma": "Ley 38/1992, artículo 50, epígrafe 1.10.1",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a50"
+  },
+  "iva": {
+    "tipo": 21,
+    "norma": "Ley 37/1992, artículo 90",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90"
+  },
+  "rebajaDiciembre": {
+    "nota": "El Real Decreto-ley 25/2026 solo rebajaba en diciembre el IVA y el impuesto sobre hidrocarburos del gas si su IPC subía más de un 15 % en octubre (o, para el segundo, en septiembre). Subió un 5,3 % en octubre y un 4,3 % en septiembre, según dos sitios que citan al INE; ine.es no se pudo consultar.",
+    "umbral": 15,
+    "ipcOctubre": 5.3,
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265",
+    "urlIpc": "https://www.fide.es/2026/11/19/diciembre-medidas-para-paliar-los-efectos-del-incremento-de-precios-por-la-crisis-de-oriente-medio/",
+    "urlIpcSeptiembre": "https://guiafiscal.es/iva/iva-luz-gas/"
+  },
+  "metodologia": {
+    "norma": "Orden ITC/1660/2009",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2009-10329"
+  },
+  "comercializadoras": {
+    "nombres": [
+      "Baser Comercializadora de Referencia",
+      "Comercializadora Regulada, Gas & Power",
+      "Curenergia Comercialización de Último Recurso",
+      "Energía XXI Comercializadora de Referencia"
+    ],
+    "fecha": "2023-10-11",
+    "url": "https://www.cnmc.es/sites/default/files/Gu%C3%ADa%20Informativa%20para%20consumidores%20de%20gas%20(11-10-2023).pdf"
+  }
+}

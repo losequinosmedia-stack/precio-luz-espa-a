@@ -162,3 +162,32 @@ export function mediaPorHora(dias) {
     .sort(([x], [y]) => x.localeCompare(y))
     .map(([hora, a]) => ({ hora, media: Math.round((a.suma / a.n) * 100) / 100000, n: a.n }));
 }
+
+/**
+ * Agrupa las horas baratas consecutivas de un día ya preparado (prepararHoras).
+ * Devuelve [{ desde, hasta, n, media }] en orden, con horas "HH" (hasta = hora de fin).
+ */
+export function tramosBaratos(filas) {
+  const grupos = [];
+  filas.forEach((f, i) => {
+    if (f.nivel !== 'barata') return;
+    if (i > 0 && filas[i - 1].nivel === 'barata') grupos.at(-1).push(f);
+    else grupos.push([f]);
+  });
+  return grupos.map((g) => ({
+    desde: g[0].hora,
+    hasta: String((Number(g.at(-1).hora) + 1) % 24).padStart(2, '0'),
+    n: g.length,
+    media: Math.round((g.reduce((s, f) => s + f.eurKwh, 0) / g.length) * 100000) / 100000,
+  }));
+}
+
+/** En cuántos de los días dados cada hora ("00" a "23") quedó entre las baratas: [{ hora, veces }]. */
+export function vecesBarata(dias) {
+  const cuenta = new Map(Array.from({ length: 24 }, (_, i) => [String(i).padStart(2, '0'), 0]));
+  for (const d of dias) {
+    const horas = new Set(prepararHoras(d.horas).filter((f) => f.nivel === 'barata').map((f) => f.hora));
+    for (const h of horas) cuenta.set(h, cuenta.get(h) + 1);
+  }
+  return [...cuenta].map(([hora, veces]) => ({ hora, veces }));
+}

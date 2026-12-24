@@ -1,0 +1,145 @@
+---
+import Base from '../../layouts/Base.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../components/EspacioAfiliado.astro';
+import cal from '../../data/periodos-2td.json';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga, fechaSinDia, fechaCorta } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto, mejorBloque, mediaPorHora, tramosBaratos, vecesBarata } from '../../lib/precios.mjs';
+import { esLaborable } from '../../lib/factura.mjs';
+import { grafo, faqPage } from '../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia, esHoy, manana } = diaReferencia(hoy);
+const analizar = (d) => {
+  const filas = prepararHoras(d.horas);
+  return { fecha: d.fecha, filas, r: resumenDia(filas), tramos: tramosBaratos(filas), bloques: [1, 2, 3, 4, 6].map((n) => ({ n, ...mejorBloque(filas, n) })) };
+};
+const h = analizar(dia);
+const m = manana && analizar(manana);
+
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const veces = vecesBarata(ventana);
+const top = [...veces].sort((a, b) => b.veces - a.veces || a.hora.localeCompare(b.hora)).slice(0, 8);
+const laborables = ventana.filter((d) => esLaborable(d.fecha, cal));
+const libres = ventana.filter((d) => !esLaborable(d.fecha, cal));
+const tresMejores = (ds) => [...mediaPorHora(ds)].sort((a, b) => a.media - b.media).slice(0, 3);
+const grupos = [
+  { nombre: 'Laborables', ds: laborables },
+  { nombre: 'Fines de semana y festivos', ds: libres },
+].filter((g) => g.ds.length > 0).map((g) => ({ nombre: g.nombre, n: g.ds.length, mejores: tresMejores(g.ds) }));
+
+const unir = (xs) => xs.join(', ').replace(/, ([^,]*)$/, ' y $1');
+const tramoTexto = (t) => `de ${t.desde}:00 a ${t.hasta}:00`;
+const nBaratas = h.filas.filter((f) => f.nivel === 'barata').length;
+const cuando = esHoy ? 'Hoy' : `El ${fechaSinDia(dia.fecha)}`;
+
+const titulo = `Horas más baratas de la luz${esHoy ? ' hoy' : ''}, ${fechaSinDia(dia.fecha)}`;
+const descripcion = `Las horas más baratas de la luz el ${fechaSinDia(dia.fecha)} (PVPC), las mejores horas seguidas para poner la lavadora y qué horas suelen salir mejor.`;
+const preguntas = [
+  { p: '¿Cuáles son las horas más baratas de la luz hoy?', r: `${cuando}, con el PVPC, ${unir(h.tramos.map(tramoTexto))}. La hora más barata es de ${franjaTexto(h.r.min.hora)}, a ${formatoKwh(h.r.min.eurKwh)} €/kWh sin impuestos.` },
+  { p: '¿La luz es siempre más barata de madrugada?', r: `No siempre. En los últimos ${ventana.length} días, la hora que más veces quedó entre las baratas fue la de ${franjaTexto(top[0].hora)}: ${top[0].veces} de ${ventana.length}. De madrugada los peajes son más bajos, pero el precio de la energía depende de cada día.` },
+  { p: '¿Los fines de semana es más barata?', r: 'Los sábados, domingos y festivos nacionales de fecha fija los peajes son los más bajos durante las 24 horas. Eso ayuda, aunque el precio de la energía sigue cambiando de hora en hora.' },
+  { p: '¿Me sirve si tengo una tarifa fija?', r: 'No. Si pagas lo mismo a todas horas, da igual cuándo enchufes. Si tu contrato tiene tramos de punta, llano y valle, guíate por los horarios de tu contrato y no por esta lista.' },
+  { p: '¿Cuándo sabré las horas baratas de mañana?', r: 'Red Eléctrica publica los precios del día siguiente hacia las 20:45, hora peninsular. Esta página los añade después.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Las horas más baratas de la luz{esHoy ? ' hoy' : ''}, {fechaLarga(dia.fecha)}</h1>
+  {!esHoy && <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>}
+
+  <ul class="franjas">
+    {h.tramos.map((t) => (
+      <li>
+        <span><span class="horas">{t.desde}:00 a {t.hasta}:00</span> · {t.n === 1 ? '1 hora' : `${t.n} horas`}</span>
+        <span class="cifra">{formatoKwh(t.media)} €/kWh de media</span>
+      </li>
+    ))}
+  </ul>
+  <p>
+    Son las {nBaratas} horas más baratas del día con el PVPC en la península, sin impuestos. La mejor es de {franjaTexto(h.r.min.hora)}, a <strong class="cifra">{formatoKwh(h.r.min.eurKwh)} €/kWh</strong>.
+    Evita la de {franjaTexto(h.r.max.hora)}, la más cara: <span class="cifra">{formatoKwh(h.r.max.eurKwh)} €/kWh</span>.
+  </p>
+
+  {m ? (
+    <section aria-labelledby="manana-titulo">
+      <h2 id="manana-titulo">Mañana, {fechaLarga(m.fecha)}</h2>
+      <ul class="franjas">
+        {m.tramos.map((t) => (
+          <li>
+            <span><span class="horas">{t.desde}:00 a {t.hasta}:00</span> · {t.n === 1 ? '1 hora' : `${t.n} horas`}</span>
+            <span class="cifra">{formatoKwh(t.media)} €/kWh de media</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : <p class="nota">Las horas de mañana se publican hacia las 20:45. Estarán aquí y en <a href="/precio-luz-manana/">el precio de mañana</a>.</p>}
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras las horas baratas." alto="100px" />
+
+  <section aria-labelledby="seguidas-titulo">
+    <h2 id="seguidas-titulo">Si necesitas varias horas seguidas</h2>
+    <p>Una lavadora o un lavavajillas no se pueden partir. Busca lo que dura tu programa y ponlo a la hora de inicio de la tabla{m ? '' : `, válida para el ${fechaSinDia(dia.fecha)}`}.</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Duración</th><th scope="col">{esHoy ? 'Hoy' : fechaCorta(dia.fecha)}</th>{m && <th scope="col">Mañana</th>}</tr></thead>
+      <tbody>
+        {h.bloques.map((b, i) => (
+          <tr>
+            <td>{b.n === 1 ? '1 hora' : `${b.n} horas`}</td>
+            <td>{b.desde}:00 a {b.hasta}:00<br /><span class="nota cifra">{formatoKwh(b.media)} €/kWh</span></td>
+            {m && <td>{m.bloques[i].desde}:00 a {m.bloques[i].hasta}:00<br /><span class="nota cifra">{formatoKwh(m.bloques[i].media)} €/kWh</span></td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <EspacioAfiliado titulo="enchufes programables" detalle="Producto para encender aparatos en las horas baratas." programa="Amazon Afiliados, pendiente de alta" />
+
+  <section aria-labelledby="suelen-titulo">
+    <h2 id="suelen-titulo">Qué horas suelen ser baratas</h2>
+    <p>
+      Hemos contado cuántos días quedó cada hora en el tercio más barato, del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. Estas son las ocho que más se repiten.
+    </p>
+    <table class="horas">
+      <thead><tr><th scope="col">Hora</th><th scope="col" class="barra-celda"><span class="nota">Comparación</span></th><th scope="col" class="num">Días de {ventana.length}</th></tr></thead>
+      <tbody>
+        {top.map((t) => (
+          <tr>
+            <td>{franjaTexto(t.hora)}</td>
+            <td class="barra-celda" aria-hidden="true"><div class="barrita" style={`width:${Math.max(4, Math.round((t.veces / ventana.length) * 100))}%;background:var(--medidor)`}></div></td>
+            <td class="num cifra">{t.veces}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p>Por tipo de día, las tres horas con el precio medio más bajo han sido:</p>
+    <ul>
+      {grupos.map((g) => <li><strong>{g.nombre}</strong> ({g.n} {g.n === 1 ? 'día' : 'días'}): {unir(g.mejores.map((x) => `${x.hora}:00`))}.</li>)}
+    </ul>
+    <p class="nota">Es lo que ha pasado, no una previsión. El patrón cambia con la estación, el viento y el sol.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cuándo merece la pena mover el consumo</h2>
+    <p>
+      {esHoy ? 'Hoy' : 'Ese día'}, gastar 1 kWh en la hora más cara en vez de en la más barata cuesta {((h.r.max.eurKwh - h.r.min.eurKwh) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} céntimos más, sin impuestos.
+      Con aparatos que gastan poco, como una lámpara o el router, no lo notarás. Con el termo, el horno, la secadora o <a href="/calculadoras/cargar-coche-electrico/">el coche eléctrico</a>, sí.
+      Para ver el efecto en tu recibo, usa la <a href="/calculadoras/factura-luz/">calculadora de la factura</a>.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precios: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, PVPC 2.0TD, península, revisado el {fechaCorta(dia.revisado)}. Festivos y horarios de los peajes: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>.
+      La agrupación y el recuento los hace este sitio. Llamamos baratas a las horas del tercio con precio más bajo de cada día.
+    </p>
+    <p>Todas las horas, con gráfico, en <a href="/precio-luz-por-horas/">el precio de la luz por horas</a>. En las islas, mira <a href="/precio-luz-canarias/">Canarias</a>.</p>
+  </section>
+</Base>

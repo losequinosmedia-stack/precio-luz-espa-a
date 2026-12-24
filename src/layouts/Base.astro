@@ -20,6 +20,13 @@ const menu = [
   { href: '/guias/bono-social/', texto: 'Bono social' },
   { href: '/gas/bombona-butano/', texto: 'Butano' },
 ];
+const mas = [
+  { href: '/horas-mas-baratas-luz/', texto: 'Horas más baratas' },
+  { href: '/calculadoras/factura-luz/', texto: 'Calculadora de factura' },
+  { href: '/calculadoras/cargar-coche-electrico/', texto: 'Coche eléctrico' },
+  { href: '/precio-luz-canarias/', texto: 'Canarias' },
+  { href: '/gas/tarifa-tur-gas/', texto: 'TUR de gas' },
+];
 const pie = [
   { href: '/como-trabajamos/', texto: 'Cómo trabajamos' },
   { href: '/aviso-afiliados/', texto: 'Afiliados y publicidad' },
@@ -56,6 +63,9 @@ const pie = [
     <footer class="sitio">
       <div class="contenedor">
         <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
+        <nav class="legal" aria-label="Más páginas">
+          {mas.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.texto}</a>)}
+        </nav>
         <nav class="legal" aria-label="Información del sitio">
           {pie.map((m) => <a href={m.href}>{m.texto}</a>)}
         </nav>
