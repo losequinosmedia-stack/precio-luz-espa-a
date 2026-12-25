@@ -1,0 +1,42 @@
+{
+  "fuente": "Reglamentos europeos de etiquetado energético, publicados en el DOUE y disponibles en el BOE",
+  "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2019-81874",
+  "revisado": "2026-12-25",
+  "aireAcondicionado": {
+    "norma": "Reglamento Delegado (UE) 626/2011",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2011-81326",
+    "horasFrio": 350,
+    "horasCalor": 1400,
+    "clases": [
+      { "clase": "A+++", "seer": 8.5, "scop": 5.1 },
+      { "clase": "A++", "seer": 6.1, "scop": 4.6 },
+      { "clase": "A+", "seer": 5.6, "scop": 4.0 },
+      { "clase": "A", "seer": 5.1, "scop": 3.4 },
+      { "clase": "B", "seer": 4.6, "scop": 3.1 }
+    ]
+  },
+  "lavadora": {
+    "norma": "Reglamento Delegado (UE) 2019/2014",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2019-81874",
+    "limites": { "A": 52, "B": 60, "C": 69, "D": 80, "E": 91, "F": 102 }
+  },
+  "lavavajillas": {
+    "norma": "Reglamento Delegado (UE) 2019/2017",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2019-81877",
+    "limites": { "A": 32, "B": 38, "C": 44, "D": 50, "E": 56, "F": 62 }
+  },
+  "secadora": {
+    "norma": "Reglamento Delegado (UE) 2023/2534",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2023-81642",
+    "limites": { "A": 43, "B": 50, "C": 60, "D": 70, "E": 85, "F": 100 }
+  },
+  "horno": {
+    "norma": "Reglamento Delegado (UE) 65/2014",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2014-80123",
+    "limites": { "A+++": 45, "A++": 62, "A+": 82, "A": 107, "B": 132, "C": 159 }
+  },
+  "frigorifico": {
+    "norma": "Reglamento Delegado (UE) 2019/2016",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2019-81876"
+  }
+}

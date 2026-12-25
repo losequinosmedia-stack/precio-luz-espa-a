@@ -1,0 +1,136 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import datos from '../../../data/factura-luz.json';
+import cal from '../../../data/periodos-2td.json';
+import cond from '../../../data/pvpc-condiciones.json';
+import c from '../../../data/cambio-comercializador.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
+import { formatoKwh } from '../../../lib/precios.mjs';
+import { factura, mediasPorPeriodo, potenciaPvpc, PERIODOS } from '../../../lib/factura.mjs';
+import { faqPage, grafo } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const pvpc = { potencia: potenciaPvpc(datos), energia: mediasPorPeriodo(ventana, cal) };
+const caducado = hoy > datos.vigencia.hasta;
+const anioDatos = datos.vigencia.desde.slice(0, 4);
+
+// Tres repartos del mismo consumo: ejemplos nuestros, no perfiles oficiales.
+const base = { dias: 30, kw: { punta: 4, valle: 4 } };
+const casas = [
+  { nombre: 'Gasta sobre todo de noche y en fin de semana', kwh: { punta: 40, llano: 50, valle: 160 } },
+  { nombre: 'Reparte el gasto', kwh: { punta: 70, llano: 60, valle: 120 } },
+  { nombre: 'Gasta sobre todo en horas punta', kwh: { punta: 130, llano: 60, valle: 60 } },
+].map((x) => ({ ...x, f: factura({ ...base, kwh: x.kwh }, pvpc, datos) }));
+const total = PERIODOS.reduce((s, p) => s + casas[0].kwh[p], 0);
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const mismoReparto = PERIODOS.map((p) => `${casas[1].kwh[p]} kWh en ${p}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
+
+const titulo = 'Mejor compañía de luz: cómo elegir la que te conviene';
+const descripcion = 'No hay una compañía de luz mejor para todos. Mira qué precio tiene que mejorar una oferta, qué tipo de contrato te encaja y qué preguntar antes de firmar.';
+const preguntas = [
+  { p: '¿Cuál es la mejor compañía de luz?', r: 'La que menos te cobre por tu consumo con unas condiciones que aceptes. La luz que llega a tu casa es la misma con todas: cambian el precio, el contrato y la atención. Por eso el orden varía de una casa a otra.' },
+  { p: '¿Cuál es la compañía de luz más barata?', r: 'Depende de tu potencia, de tus kWh y de tus horarios, y las ofertas cambian a menudo. Usa el comparador de la CNMC con los datos de tu factura y compara el resultado con lo que pagarías con el PVPC.' },
+  { p: '¿Es mejor el PVPC o el mercado libre?', r: 'El PVPC suele encajar si puedes mover consumo a las horas baratas y no te importa que la factura cambie cada mes. Un precio fijo encaja si prefieres saber lo que vas a pagar por kWh. Si tienes derecho al bono social, solo lo mantienes con el PVPC.' },
+  { p: '¿Tienen más cortes unas compañías que otras?', r: 'La comercializadora no lleva la luz hasta tu casa: lo hace la distribuidora de tu zona, que no cambia aunque cambies de compañía. Una avería en la red te afecta igual con cualquiera.' },
+  { p: '¿Por qué no publicáis una clasificación de compañías?', r: 'Porque no tenemos datos propios y comprobables de todas las ofertas, y una lista sin eso sería una opinión. Preferimos darte la cifra que tiene que mejorar una oferta y los puntos que debes comprobar.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Mejor compañía de luz: cómo elegir la tuya</h1>
+  <p>
+    No hay una mejor para todas las casas. La electricidad es la misma y la lleva la misma distribuidora; lo que cambia es el precio, el contrato y la atención.
+    Esta guía te da una cifra con la que comparar cualquier oferta y lo que conviene comprobar antes de firmar.
+  </p>
+  {caducado && (
+    <p class="aviso" role="status">Los peajes, cargos e impuestos de estos cálculos son los de {anioDatos}. Todavía no hemos incorporado los del año nuevo, así que las cifras son aproximadas.</p>
+  )}
+
+  <section aria-labelledby="cifra-titulo">
+    <h2 id="cifra-titulo">La cifra que tiene que mejorar una oferta</h2>
+    <p>Es lo que cuesta el PVPC, la tarifa regulada. Tres casas con los mismos {total} kWh en {base.dias} días y {base.kw.punta} kW de potencia, pero con horarios distintos:</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Casa</th><th scope="col" class="num">€/kWh</th><th scope="col" class="num">Factura</th></tr></thead>
+      <tbody>
+        {casas.map((x) => (
+          <tr><td>{x.nombre}<br /><span class="nota">{PERIODOS.map((p) => `${x.kwh[p]} ${p}`).join(' · ')}</span></td><td class="num cifra">{formatoKwh(x.f.mediaKwh)}</td><td class="num cifra">{eur(x.f.total)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">
+      Con el PVPC medio de cada periodo en los últimos {ventana.length} días, del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. La factura lleva impuestos; el €/kWh es solo la energía, sin impuestos, como suelen darlo las ofertas.
+    </p>
+    <p>
+      Entre la primera y la última hay {eur(casas[2].f.total - casas[0].f.total)} con el mismo consumo. A la primera le cuesta más encontrar una oferta de precio único que le compense; a la última, menos.
+      Haz la cuenta con tu factura en el <a href="/calculadoras/comparador-tarifas-luz/">comparador de tarifas</a>.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la tabla." alto="100px" />
+
+  <section aria-labelledby="tipos-titulo">
+    <h2 id="tipos-titulo">Qué tipo de contrato te encaja</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Contrato</th><th scope="col">Encaja si</th><th scope="col">Ojo con</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PVPC</strong></td><td>Puedes mover consumo de hora, o tienes bono social</td><td>El precio cambia cada hora y cada día</td></tr>
+        <tr><td><strong>Precio fijo único</strong></td><td>Quieres un precio estable y gastas mucho en horas punta</td><td>Posible penalización el primer año</td></tr>
+        <tr><td><strong>Precio fijo por tramos</strong></td><td>Pones lavadora, coche o termo en valle</td><td>El precio de la punta, que suele ser el más alto</td></tr>
+        <tr><td><strong>Indexado al mercado</strong></td><td>Aceptas que varíe, como el PVPC, con otra compañía</td><td>El margen y los costes que se suman al precio del mercado</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="explicacion">
+    <h2>Siete preguntas antes de firmar</h2>
+    <ol>
+      <li><strong>¿Cuánto cuesta el kW de potencia al día?</strong> Se paga gastes o no. Cuanto menos consumes, más pesa en la factura.</li>
+      <li><strong>¿El precio lleva impuestos?</strong> Compara siempre los dos sin impuestos o los dos con ellos.</li>
+      <li><strong>¿Cuánto dura el descuento y sobre qué se aplica?</strong> El contrato tiene que decirlo. Calcula también lo que pagarás cuando acabe.</li>
+      <li><strong>¿Hay servicios añadidos?</strong> Deben decirte su coste y si son obligatorios. Suma la cuota de todo el año.</li>
+      <li><strong>¿Cómo se revisa el precio?</strong> Si no es fijo, el contrato tiene que incluir los criterios. Cualquier cambio de condiciones te lo tienen que avisar un mes antes.</li>
+      <li><strong>¿Me cobran si me voy?</strong> Solo a precio fijo y durante el primer año, con un tope del {c.penalizacionMaxPct} % de la energía pendiente. Lo explicamos en <a href="/guias/cambiar-de-compania-de-luz/">cambiar de compañía</a>.</li>
+      <li><strong>¿Cómo atienden?</strong> Llama antes de contratar. La atención al cliente es gratuita por ley y deben contestar una reclamación en {c.diasHabilesReclamacion} días hábiles.</li>
+    </ol>
+
+    <h2>Cómo comparar en cuatro pasos</h2>
+    <ol>
+      <li>Coge una factura y apunta la potencia y los kWh de punta, llano y valle.</li>
+      <li>Ponlos en el <a href="https://comparador.cnmc.gob.es" rel="nofollow">comparador de la CNMC</a>, que es público, y quédate con dos o tres ofertas.</li>
+      <li>Compáralas con el PVPC en <a href="/calculadoras/comparador-tarifas-luz/">nuestro comparador</a>, incluidos los servicios añadidos.</li>
+      <li>Pide a cada compañía el documento resumen del contrato y repasa las siete preguntas.</li>
+    </ol>
+  </section>
+
+  <EspacioAfiliado titulo="tarifas del mercado libre" detalle="Enlace al alta de compañías con programa aprobado, señalado como afiliado y separado de la guía." programa="Octopus Energy (Tradedoubler) y otros, pendientes de alta" />
+
+  <section class="explicacion">
+    <h2>Las compañías con tarifa regulada</h2>
+    <p>
+      El PVPC solo lo venden las comercializadoras de referencia. Varias pertenecen a grupos que también tienen una marca de mercado libre, así que fíjate en el nombre completo:
+      {' '}{cond.comercializadoras.filter((x) => !x.ambito).map((x) => x.nombre.replace(/,? S\.(L|A)\.(U\.)?$/, '')).join('; ')}.
+      Los teléfonos están en <a href="/pvpc/">la página del PVPC</a>.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Potencia: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
+      Impuestos: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>, y <a href={datos.iva.url} rel="nofollow">{datos.iva.norma}</a>, revisados el {fechaCorta(datos.revisado)}.
+      Derechos y contenido del contrato: <a href={c.url} rel="nofollow">{c.norma}</a>, artículos 6, 28, 30 y 55, revisado el {fechaCorta(c.revisado)}.
+      Comercializadoras de referencia: <a href={cond.fuenteComercializadoras} rel="nofollow">Ministerio para la Transición Ecológica</a>.
+      Las tres casas son ejemplos nuestros. La segunda, con {mismoReparto}, es la que trae escrita el comparador.
+    </p>
+    <p class="nota">Ninguna compañía paga por aparecer aquí. Más en <a href="/aviso-afiliados/">afiliados y publicidad</a>.</p>
+  </section>
+</Base>
