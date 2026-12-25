@@ -5,7 +5,6 @@
   "potenciaMaxKw": 10,
   "pesoMercadoDiario": 45,
   "pesoMercadoPlazo": 55,
-  "diasCambioMax": 21,
   "fuenteComercializadoras": "https://www.miteco.gob.es/en/energia/pobreza-energetica/pe-001/preguntas-frecuentes-bono-social.html",
   "comercializadoras": [
     {

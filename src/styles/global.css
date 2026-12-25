@@ -138,3 +138,5 @@ table.horas td.num, table.horas th.num { text-align: right; white-space: nowrap;
 .calc-form .casillas legend { font-size: .9rem; font-weight: 700; padding: 0; margin-bottom: .25rem; }
 .calc-form .casillas label { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; font-size: .95rem; }
 .calc-form .casillas input { width: 1.15rem; min-height: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }
+.calc-form { align-items: end; }
+.calc-form label[hidden] { display: none; }

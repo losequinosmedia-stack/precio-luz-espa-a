@@ -12,6 +12,8 @@ import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-socia
 import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros } from '../src/lib/factura.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
+import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
+import { topePenalizacion } from '../src/lib/contrato.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -259,6 +261,44 @@ prueba('tur-gas.json: revisiones trimestrales, en orden y completas', () => {
     assert.ok(r.variableCtsKwh.every((v) => v > 1 && v < 30), r.desde);
     if (i) assert.equal(siguienteTrimestre(tur.revisiones[i - 1].desde), r.desde);
   });
+});
+
+// Aparatos y etiqueta energética
+prueba('kwhClima: 3,5 kW con SEER 6,1 durante 350 horas', () => {
+  casi(kwhClima(3.5, 6.1, 350), 200.82, 0.01);
+  assert.throws(() => kwhClima(3.5, 0, 1));
+  assert.throws(() => kwhClima(3.5, 6, NaN));
+});
+prueba('consumos de referencia de la etiqueta, hechos a mano', () => {
+  assert.equal(refLavadora(8), 0.909); // -0,16 + 0,6768 + 0,392
+  assert.equal(refLavavajillas(14), 1.7);
+  assert.equal(refLavavajillas(9), 1.26);
+  assert.equal(refLavavajillas(10, true), 1.35);
+  assert.equal(refSecadora(8), 1.70); // 8^0,63 = 3,7064
+  assert.equal(refHorno(70), 0.84);
+  casi(maxClase(1.7, 50), 0.85);
+});
+prueba('consumoAparato en los cuatro modos', () => {
+  assert.deepEqual(consumoAparato('anio', 200), { porUso: null, anio: 200 });
+  casi(consumoAparato('cien', 50, 7).anio, 182.5);
+  casi(consumoAparato('ciclo', 0.8, 7).anio, 292);
+  assert.deepEqual(consumoAparato('vatios', 500, 2), { porUso: 1, anio: 365 });
+  assert.throws(() => consumoAparato('otro', 1, 1));
+  assert.throws(() => consumoAparato('cien', NaN, 1));
+});
+const etiqueta = await leer('etiqueta-energetica.json');
+prueba('etiqueta-energetica.json: límites en orden', () => {
+  for (const k of ['lavadora', 'lavavajillas', 'secadora', 'horno']) {
+    const v = Object.values(etiqueta[k].limites);
+    assert.ok(v.every((x, i) => i === 0 || x > v[i - 1]), k);
+  }
+  const c = etiqueta.aireAcondicionado.clases;
+  assert.ok(c.every((x, i) => i === 0 || (x.seer < c[i - 1].seer && x.scop < c[i - 1].scop)));
+});
+prueba('topePenalizacion: 3.000 kWh al año, 6 meses, 0,12 €/kWh y 5 %', () => {
+  assert.equal(topePenalizacion(3000, 0.12, 6, 5), 9);
+  assert.equal(topePenalizacion(3000, 0.12, 0, 5), 0);
+  assert.throws(() => topePenalizacion(3000, 0.12, 13, 5));
 });
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).
