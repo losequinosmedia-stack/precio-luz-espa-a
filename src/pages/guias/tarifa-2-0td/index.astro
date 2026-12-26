@@ -1,0 +1,114 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import luz from '../../../data/factura-luz.json';
+import cal from '../../../data/periodos-2td.json';
+import pot from '../../../data/potencia.json';
+import cond from '../../../data/pvpc-condiciones.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaCorta, fechaLarga } from '../../../lib/fechas.mjs';
+import { formatoKwh } from '../../../lib/precios.mjs';
+import { esLaborable, mediasPorPeriodo, PERIODOS } from '../../../lib/factura.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const medias = mediasPorPeriodo(ventana, cal);
+const caducado = hoy > luz.vigencia.hasta;
+const anio = luz.vigencia.desde.slice(0, 4);
+const laborable = esLaborable(hoy, cal);
+const kwMax = pot.peaje.potenciaMaxKw;
+
+const seis = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+const energia = Object.fromEntries(PERIODOS.map((p) => [p, luz.peajeEnergia[p] + luz.cargoEnergia[p]]));
+const potencia = Object.fromEntries(['punta', 'valle'].map((p) => [p, luz.peajePotencia[p] + luz.cargoPotencia[p]]));
+const veces = Math.round(energia.punta / energia.valle);
+
+const titulo = 'Tarifa 2.0TD: horarios de punta, llano y valle y precios';
+const descripcion = `Qué es la tarifa 2.0TD, qué horas son punta, llano y valle, cuánto se paga de peajes y cargos en ${anio} y en qué se diferencia del PVPC.`;
+const preguntas = [
+  { p: '¿Cómo sé si tengo la 2.0TD?', r: `Míralo en la factura, donde pone peaje de acceso. Si tu casa está conectada en baja tensión y tienes ${kwMax} kW o menos en todos los periodos, es la que te corresponde.` },
+  { p: '¿Es lo mismo que el PVPC?', r: `No. La 2.0TD es el peaje por usar la red y la paga todo el mundo, también en el mercado libre. El PVPC es una forma de comprar la energía y solo está disponible hasta ${cond.potenciaMaxKw} kW.` },
+  { p: '¿Los fines de semana son valle todo el día?', r: 'Sí, las 24 horas de sábados y domingos. También el 6 de enero y los festivos nacionales de fecha fija que no se pueden sustituir. Los festivos autonómicos y locales cuentan como un día normal.' },
+  { p: '¿Me sirve de algo si tengo un precio fijo las 24 horas?', r: 'Pagas lo mismo a cualquier hora, porque la compañía ya ha repartido los peajes en su precio. Mover consumos al valle solo te ahorra dinero si tu contrato distingue periodos o si tienes el PVPC.' },
+  { p: '¿Por qué hay tres periodos de energía y dos de potencia?', r: 'La norma los separa así. Para la potencia, punta y llano se juntan en un solo periodo y el valle va aparte. Por eso puedes contratar una potencia para el día y otra para la noche y los fines de semana.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Tarifa 2.0TD: horarios y precios</h1>
+  <p>
+    La 2.0TD es el peaje que pagan las casas y los pequeños negocios con {kwMax} kW o menos. Divide el día en tres periodos: usar la red en{' '}
+    <strong>punta</strong> es lo más caro y en <strong>valle</strong>, lo más barato.
+  </p>
+  <p>Hoy, {fechaLarga(hoy)}, {laborable ? 'es laborable: se aplican los tres periodos.' : 'es valle durante las 24 horas.'}</p>
+  {caducado && (
+    <p class="aviso" role="status">Los peajes y cargos de esta página son los de {anio}. Todavía no hemos incorporado los del año nuevo. Los horarios sí siguen vigentes.</p>
+  )}
+
+  <h2>Horarios de lunes a viernes</h2>
+  <table class="horas">
+    <thead><tr><th scope="col">Periodo</th><th scope="col">Península, Baleares y Canarias</th><th scope="col">Ceuta y Melilla</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip chip-cara">Punta</span></td><td>10 a 14 h y 18 a 22 h</td><td>11 a 15 h y 19 a 23 h</td></tr>
+      <tr><td><span class="chip chip-media">Llano</span></td><td>8 a 10 h, 14 a 18 h y 22 a 24 h</td><td>8 a 11 h, 15 a 19 h y 23 a 24 h</td></tr>
+      <tr><td><span class="chip chip-barata">Valle</span></td><td>0 a 8 h</td><td>0 a 8 h</td></tr>
+    </tbody>
+  </table>
+  <p>Sábados, domingos, el 6 de enero y los festivos nacionales de fecha fija son valle todo el día. En Canarias cuenta la hora canaria.</p>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras los horarios." alto="100px" />
+
+  <h2>Cuánto se paga por periodo en {anio}</h2>
+  <table class="horas">
+    <thead><tr><th scope="col">Energía, €/kWh</th><th scope="col" class="num">Peaje</th><th scope="col" class="num">Cargo</th><th scope="col" class="num">Suma</th></tr></thead>
+    <tbody>
+      {PERIODOS.map((p) => (
+        <tr><td>{p[0].toUpperCase() + p.slice(1)}</td><td class="num cifra">{seis(luz.peajeEnergia[p])}</td><td class="num cifra">{seis(luz.cargoEnergia[p])}</td><td class="num cifra">{seis(energia[p])}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <table class="horas" style="margin-top:1.25rem">
+    <thead><tr><th scope="col">Potencia, €/kW al año</th><th scope="col" class="num">Peaje</th><th scope="col" class="num">Cargo</th><th scope="col" class="num">Suma</th></tr></thead>
+    <tbody>
+      <tr><td>Punta y llano</td><td class="num cifra">{seis(luz.peajePotencia.punta)}</td><td class="num cifra">{seis(luz.cargoPotencia.punta)}</td><td class="num cifra">{seis(potencia.punta)}</td></tr>
+      <tr><td>Valle</td><td class="num cifra">{seis(luz.peajePotencia.valle)}</td><td class="num cifra">{seis(luz.cargoPotencia.valle)}</td><td class="num cifra">{seis(potencia.valle)}</td></tr>
+    </tbody>
+  </table>
+  <p class="nota">Sin impuestos. No es el precio completo de la luz: falta lo que cuesta la energía y el margen de la compañía. En punta se paga unas {veces} veces más de peajes y cargos que en valle.</p>
+
+  <section class="explicacion">
+    <h2>Qué significa en el precio final</h2>
+    <p>
+      El PVPC suma estos peajes y cargos al coste de la energía. En los últimos {ventana.length} días ha salido de media a <span class="cifra">{formatoKwh(medias.punta)}</span> €/kWh en punta,
+      {' '}<span class="cifra">{formatoKwh(medias.llano)}</span> en llano y <span class="cifra">{formatoKwh(medias.valle)}</span> en valle, sin impuestos.
+      Son medias: dentro de cada periodo el precio cambia cada hora. Para afinar, mira <a href="/horas-mas-baratas-luz/">las horas más baratas</a>.
+    </p>
+    <h2>Peajes y cargos no son lo mismo</h2>
+    <ul>
+      <li><strong>Peajes.</strong> Pagan las redes que llevan la luz hasta tu casa. Los fija la CNMC.</li>
+      <li><strong>Cargos.</strong> Pagan otros costes del sistema eléctrico. Los fija el Gobierno.</li>
+    </ul>
+    <p>Los dos son iguales con cualquier compañía. En el mercado libre pueden ir por separado en la factura o dentro del precio del kWh.</p>
+    <h2>Los de 2027</h2>
+    <p>
+      Cambian el 1 de enero. La CNMC propuso a principios de diciembre bajar de media un {Math.abs(pot.propuesta2027.variacionPct).toLocaleString('es-ES')}&nbsp;% los peajes de la 2.0TD
+      (<a href={pot.propuesta2027.url} rel="nofollow">memoria de la propuesta</a>). Es un borrador: a {fechaCorta(pot.revisado)} no habíamos encontrado la resolución definitiva en el BOE.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Periodos y ámbito: <a href={pot.peaje.url} rel="nofollow">{pot.peaje.norma}</a>. Peajes: <a href={luz.peajeEnergia.url} rel="nofollow">{luz.peajeEnergia.norma}</a>.
+      Cargos: <a href={luz.cargoEnergia.url} rel="nofollow">{luz.cargoEnergia.norma}</a>. PVPC: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>, del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}.
+      Revisado el {fechaCorta(luz.revisado)}.
+    </p>
+    <p>¿Pagas demasiados kilovatios? Pruébalo en la <a href="/calculadoras/potencia-contratada/">calculadora de potencia contratada</a>.</p>
+  </section>
+</Base>

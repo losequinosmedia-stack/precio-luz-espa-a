@@ -40,7 +40,7 @@ const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
     <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
   )}
   <p>
-    Precio de cada hora del PVPC en la península, en euros por kWh. La media del día es
+    Precio de cada hora del PVPC en la península, en euros por kWh. La media del día es{' '}
     <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong>; la hora más barata es de {franjaTexto(r.min.hora)}
     y la más cara de {franjaTexto(r.max.hora)}.
     {manana ? <> Más abajo tienes también <a href="#manana">las horas de mañana</a>.</> : <> El precio de mañana aparece en <a href="/precio-luz-manana/">su página</a> cuando Red Eléctrica lo publica, hacia las 20:45.</>}

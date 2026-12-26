@@ -122,7 +122,7 @@ const jsonLd = grafo({
       Bono social: <a href={bs.url} rel="nofollow">{bs.norma}</a>. Contador: <a href={ct.url} rel="nofollow">{ct.norma}</a>.
       Impuestos: <a href={ie.url} rel="nofollow">{ie.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
     </p>
-    <p>Para mover consumo, mira <a href="/horas-mas-baratas-luz/">las horas más baratas de la luz</a>.</p>
+    <p>Para mover consumo, mira <a href="/horas-mas-baratas-luz/">las horas más baratas de la luz</a> y los periodos de <a href="/guias/tarifa-2-0td/">la tarifa 2.0TD</a>. Antes de tocar los kW, pasa por la <a href="/calculadoras/potencia-contratada/">calculadora de potencia contratada</a>. Y si dudas del impuesto, lee qué <a href="/guias/iva-luz/">IVA paga la luz</a>.</p>
   </section>
 
   <script type="application/json" id="datos-factura" set:html={JSON.stringify({ pvpc, datos: { diasAnio: datos.diasAnio, bonoSocial: { eurAnio: bs.eurAnio }, contador: { eurMes: ct.eurMes }, impuestoElectrico: { tipo: ie.tipo, minimoEurKwh: ie.minimoEurKwh }, iva: { tipo: iva.tipo } } })} />
