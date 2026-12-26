@@ -14,6 +14,8 @@ import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
 import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
 import { topePenalizacion } from '../src/lib/contrato.mjs';
+import { tramoVigente, desglosarIva } from '../src/lib/impuestos.mjs';
+import { costeAnualPotencia, costeCambioPotencia } from '../src/lib/potencia.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
 
 let fallos = 0;
@@ -299,6 +301,46 @@ prueba('topePenalizacion: 3.000 kWh al año, 6 meses, 0,12 €/kWh y 5 %', () =>
   assert.equal(topePenalizacion(3000, 0.12, 6, 5), 9);
   assert.equal(topePenalizacion(3000, 0.12, 0, 5), 0);
   assert.throws(() => topePenalizacion(3000, 0.12, 13, 5));
+});
+
+// IVA de la luz
+const ivaLuz = await leer('iva-luz.json');
+prueba('iva-luz.json: tramos seguidos, sin huecos, y el último coincide con factura-luz.json', () => {
+  ivaLuz.tramos.forEach((t, i) => {
+    assert.ok(/^https:\/\/www\.boe\.es\//.test(t.url), t.desde);
+    if (i) assert.equal(sumarDias(ivaLuz.tramos[i - 1].hasta, 1), t.desde);
+  });
+  const u = ivaLuz.tramos.at(-1);
+  assert.equal(u.hasta, null);
+  assert.deepEqual([u.iva, u.electrico], [luz.iva.tipo, luz.impuestoElectrico.tipo]);
+});
+prueba('tramoVigente en los cambios de 2026', () => {
+  const t = (f) => tramoVigente(ivaLuz.tramos, f)?.iva;
+  assert.deepEqual(['2026-03-21', '2026-03-22', '2026-05-31', '2026-06-01', '2027-01-15'].map(t), [21, 10, 10, 21, 21]);
+  assert.equal(tramoVigente(ivaLuz.tramos, '2020-01-01'), null);
+});
+prueba('desglosarIva: 121 € al 21 % son 100 + 21, y 110 al 10 %', () => {
+  assert.deepEqual(desglosarIva(121, 21, 10), { base: 100, iva: 21, conOtro: 110, diferencia: 11 });
+  assert.throws(() => desglosarIva(NaN, 21, 10));
+});
+
+// Potencia contratada
+const potencia = await leer('potencia.json');
+prueba('costeAnualPotencia: 1 kW en punta y en valle, hecho a mano', () => {
+  // Punta: 30,817413 € al año × 1,0511269632 × 1,21 = 39,20 €. Valle: 0,725423 € → 0,92 €.
+  const p = potenciaPvpc(luz);
+  assert.equal(costeAnualPotencia({ punta: 1, valle: 0 }, p, luz), 39.2);
+  assert.equal(costeAnualPotencia({ punta: 0, valle: 1 }, p, luz), 0.92);
+  assert.throws(() => costeAnualPotencia({ punta: NaN, valle: 1 }, p, luz));
+});
+prueba('costeCambioPotencia: bajar, subir 1 kW, subir solo un periodo y no cambiar', () => {
+  // Enganche 9,04476 × 1,21 = 10,94 €. Subir 1 kW: (17,374714 + 19,703137 + 9,04476) × 1,21 = 55,81 €.
+  const c = (a, n) => costeCambioPotencia({ punta: a[0], valle: a[1] }, { punta: n[0], valle: n[1] }, potencia.derechos, 21);
+  assert.equal(c([5, 5], [3, 3]), 10.94);
+  assert.equal(c([3, 3], [4, 4]), 55.81);
+  assert.equal(c([3, 5], [4, 5]), 10.94);
+  assert.equal(c([3, 3], [3, 4]), 55.81);
+  assert.equal(c([3, 3], [3, 3]), 0);
 });
 
 // Cada JSON de src/data lleva fuente, url (https) y revisado (fecha ISO).

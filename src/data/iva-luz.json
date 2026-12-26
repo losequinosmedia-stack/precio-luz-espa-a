@@ -1,0 +1,37 @@
+{
+  "fuente": "BOE: Ley 37/1992 del IVA, Ley 38/1992 de Impuestos Especiales y reales decretos-leyes que han rebajado los dos impuestos",
+  "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90",
+  "revisado": "2026-12-26",
+  "potenciaMaxRebajaKw": 10,
+  "tipoRebajado": 10,
+  "tramos": [
+    { "desde": "2021-06-26", "hasta": "2021-09-15", "iva": 10, "electrico": 5.11269632, "norma": "Real Decreto-ley 12/2021", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2021-10584" },
+    { "desde": "2021-09-16", "hasta": "2022-06-30", "iva": 10, "electrico": 0.5, "norma": "Real Decreto-ley 17/2021 y prórrogas", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2021-14974" },
+    { "desde": "2022-07-01", "hasta": "2023-12-31", "iva": 5, "electrico": 0.5, "norma": "Real Decreto-ley 11/2022 y prórroga", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2022-10557" },
+    { "desde": "2024-01-01", "hasta": "2024-02-29", "iva": 10, "electrico": 2.5, "norma": "Real Decreto-ley 8/2023", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-26452" },
+    { "desde": "2024-03-01", "hasta": "2024-03-31", "iva": 21, "electrico": 2.5, "norma": "Real Decreto-ley 8/2023", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-26452" },
+    { "desde": "2024-04-01", "hasta": "2024-06-30", "iva": 21, "electrico": 3.8, "norma": "Real Decreto-ley 8/2023", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-26452" },
+    { "desde": "2024-07-01", "hasta": "2024-12-31", "iva": 10, "electrico": 5.11269632, "norma": "Real Decreto-ley 8/2023", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-26452" },
+    { "desde": "2025-01-01", "hasta": "2026-03-21", "iva": 21, "electrico": 5.11269632, "norma": "Ley 37/1992 y Ley 38/1992", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90" },
+    { "desde": "2026-03-22", "hasta": "2026-05-31", "iva": 10, "electrico": 0.5, "norma": "Real Decreto-ley 7/2026", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-6544" },
+    { "desde": "2026-06-01", "hasta": null, "iva": 21, "electrico": 5.11269632, "norma": "Ley 37/1992 y Ley 38/1992", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90" }
+  ],
+  "condicion2024": {
+    "umbralEurMWh": 45,
+    "nota": "Los meses de 2024 en que no se cumplió la condición del precio mayorista salen de un sitio privado; no se han cotejado con la serie oficial.",
+    "url": "https://roams.es/energia/guias/factura-luz/iva-factura-luz/"
+  },
+  "salvaguarda2026": {
+    "umbralIpc": 15,
+    "ipcSeptiembre": 11.4,
+    "ipcOctubre": 11.1,
+    "norma": "Real Decreto-ley 25/2026, artículos 18 a 21",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265",
+    "urlIpc": "https://guiafiscal.es/iva/iva-luz-gas/",
+    "nota": "Datos de IPC del INE según dos sitios que lo citan; ine.es no se pudo consultar."
+  },
+  "enero2027": {
+    "norma": "Real Decreto-ley 49/2026",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787"
+  }
+}

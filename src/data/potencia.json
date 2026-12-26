@@ -1,0 +1,38 @@
+{
+  "fuente": "BOE: Orden ITC/3519/2009 (anexo V), Real Decreto 88/2026 (artículos 34 y 38), Real Decreto 1048/2013 y Circular 3/2020 de la CNMC",
+  "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2009-21173",
+  "revisado": "2026-12-26",
+  "derechos": {
+    "extensionEurKw": 17.374714,
+    "accesoEurKw": 19.703137,
+    "engancheEur": 9.04476,
+    "verificacionEur": 8.011716,
+    "norma": "Orden ITC/3519/2009, anexo V",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2009-21173"
+  },
+  "cambio": {
+    "mesesEntreCambios": 12,
+    "horasPlazo": 72,
+    "diasHabilesConVisita": 5,
+    "escalonKw": 0.1,
+    "aniosVerificacion": 20,
+    "norma": "Real Decreto 88/2026, artículos 34 y 38",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-3212"
+  },
+  "derechosExtension": {
+    "anios": 3,
+    "norma": "Real Decreto 1048/2013, artículo 28",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2013-13767"
+  },
+  "peaje": {
+    "potenciaMaxKw": 15,
+    "norma": "Circular 3/2020 de la CNMC, artículos 6, 7 y 9",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2020-1066"
+  },
+  "propuesta2027": {
+    "fecha": "2026-12-01",
+    "variacionPct": -2.7,
+    "norma": "Memoria de la propuesta de peajes de 2027, CNMC",
+    "url": "https://www.cnmc.es/sites/default/files/editor_contenidos/Energia/Consulta%20Publica/2_RAP_DE_009_26_Memoria_peajes_TD_2027.pdf"
+  }
+}

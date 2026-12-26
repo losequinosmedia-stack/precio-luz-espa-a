@@ -1,7 +1,7 @@
 {
   "fuente": "BOE: peajes (CNMC), cargos (Orden TED/1524/2025), bono social (Orden TED/634/2026) e impuestos",
   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348",
-  "revisado": "2026-12-23",
+  "revisado": "2026-12-26",
   "vigencia": {
     "desde": "2026-01-01",
     "hasta": "2026-12-31"
@@ -17,6 +17,20 @@
   "cargoPotencia": {
     "punta": 4.379461,
     "valle": 0.281653,
+    "norma": "Orden TED/1524/2025",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26705"
+  },
+  "peajeEnergia": {
+    "punta": 0.033261,
+    "llano": 0.016409,
+    "valle": 0.000077,
+    "norma": "Resolución de 18 de diciembre de 2025, de la CNMC",
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348"
+  },
+  "cargoEnergia": {
+    "punta": 0.064292,
+    "llano": 0.012858,
+    "valle": 0.003215,
     "norma": "Orden TED/1524/2025",
     "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26705"
   },
