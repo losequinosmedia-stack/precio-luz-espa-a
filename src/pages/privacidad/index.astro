@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import Titular from '../../components/Titular.astro';
+
+const titulo = 'Política de privacidad';
+const descripcion = 'Qué datos personales trata este sitio, para qué, durante cuánto tiempo y cómo ejercer tus derechos de acceso, rectificación y supresión.';
+---
+<Base titulo={titulo} descripcion={descripcion}>
+  <article class="explicacion">
+    <h1>Política de privacidad</h1>
+    <p>
+      Esta página explica qué datos personales se tratan cuando visitas este sitio. Hoy el sitio no tiene formularios, no pide
+      registro y no instala cookies, así que el tratamiento se limita a lo que necesita el servidor para enviarte las páginas.
+    </p>
+
+    <h2>Responsable del tratamiento</h2>
+    <Titular />
+
+    <h2>Qué datos se tratan y para qué</h2>
+    <p>
+      Al cargar una página, tu navegador envía al servidor tu dirección IP, el navegador que usas y la página que pides. El proveedor
+      de alojamiento, Cloudflare, usa esos datos para servir el sitio y protegerlo frente a ataques. No los usamos para identificarte
+      ni para crear perfiles.
+    </p>
+    <ul>
+      <li><strong>Base legal:</strong> interés legítimo en mantener el sitio disponible y seguro (artículo 6.1.f del Reglamento General de Protección de Datos).</li>
+      <li><strong>Encargado del tratamiento:</strong> Cloudflare, Inc., con sede en Estados Unidos, que aloja el sitio. Por eso puede haber transferencias internacionales de datos, que se rigen por las condiciones de tratamiento de datos de Cloudflare.</li>
+      <li><strong>Conservación:</strong> el tiempo que fije el proveedor para sus registros técnicos; nosotros no guardamos copias.</li>
+    </ul>
+
+    <h2>Si nos escribes</h2>
+    <p>
+      Si nos envías un correo, usaremos tu dirección y lo que nos cuentes solo para responderte. Lo conservaremos mientras dure la
+      conversación y el tiempo necesario para atender posibles reclamaciones. No lo cederemos a nadie salvo obligación legal.
+    </p>
+
+    <h2>Cambios previstos</h2>
+    <p>
+      Cuando el sitio abra al público mostrará publicidad, lo que puede implicar cookies de terceros. Antes de activarla, esta página
+      y la <a href="/cookies/">política de cookies</a> se actualizarán, y te pediremos consentimiento para las cookies que no sean
+      necesarias.
+    </p>
+
+    <h2>Tus derechos</h2>
+    <p>
+      Puedes pedir acceso a tus datos, su rectificación o supresión, la limitación del tratamiento, oponerte a él o pedir su
+      portabilidad escribiendo al correo del responsable. Si crees que no hemos atendido bien tu petición, puedes reclamar ante la
+      Agencia Española de Protección de Datos (aepd.es).
+    </p>
+
+    <p class="nota">
+      Normas aplicables: <a href="https://www.boe.es/buscar/doc.php?id=DOUE-L-2016-80807" rel="nofollow">Reglamento (UE) 2016/679, General de Protección de Datos</a>{' '}
+      y <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673" rel="nofollow">Ley Orgánica 3/2018, de Protección de Datos Personales</a>,
+      consultadas en el BOE el 21/12/2026. Página revisada el 21/12/2026.
+    </p>
+  </article>
+</Base>

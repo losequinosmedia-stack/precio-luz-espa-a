@@ -1,0 +1,191 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import datos from '../../../data/factura-luz.json';
+import etiqueta from '../../../data/etiqueta-energetica.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
+import { mediaDiaria } from '../../../lib/precios.mjs';
+import { conImpuestosLuz } from '../../../lib/factura.mjs';
+import { kwhClima } from '../../../lib/aparatos.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const media = ventana.reduce((s, d) => s + mediaDiaria(d.horas), 0) / ventana.length;
+// Precio con impuestos, redondeado como se escribe en la calculadora.
+const precio = Math.round(conImpuestosLuz(media, datos) * 1000) / 1000;
+const ac = etiqueta.aireAcondicionado;
+
+// Ejemplo editable: son supuestos, no datos de un modelo concreto.
+const ejemplo = { kw: 3.5, seer: 6.1, scop: 4, horas: 6, dias: 30 };
+const FRIGORIAS_POR_KW = 860; // 3.600 kJ por kWh entre 4,1868 kJ por frigoría
+const potencias = [2.5, 3.5, 5];
+const num = (v, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+const dos = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = (v) => `${dos(v)} €`;
+const porHora = kwhClima(ejemplo.kw, ejemplo.seer, 1);
+const alMes = porHora * ejemplo.horas * ejemplo.dias;
+const anual = (kw, seer) => kwhClima(kw, seer, ac.horasFrio);
+const claseB = ac.clases.find((c) => c.clase === 'B');
+const claseTop = ac.clases[0];
+
+const titulo = 'Cuánto consume un aire acondicionado y cuánto cuesta';
+const descripcion = 'Calcula cuánto consume tu aire acondicionado por hora y al mes con los datos de su etiqueta energética, y cuánto te cuesta con impuestos. Frío y calor.';
+const preguntas = [
+  { p: '¿Cuánto consume un aire acondicionado por hora?', r: `Divide la potencia de frío entre el SEER, los dos números de la etiqueta. Uno de ${num(ejemplo.kw)} kW con SEER ${num(ejemplo.seer)} gasta unos ${dos(porHora)} kWh por hora de trabajo a esa potencia, que son ${eur(porHora * precio)} a ${num(precio, 3)} €/kWh.` },
+  { p: '¿Los kW de la etiqueta son lo que gasta?', r: 'No. Son los kW de frío o de calor que da el aparato. La electricidad que gasta es varias veces menor, y por eso se divide entre el SEER (frío) o el SCOP (calor).' },
+  { p: '¿Cuántas frigorías son un kW?', r: `Unas ${FRIGORIAS_POR_KW} frigorías por hora. Un aparato de 3.000 frigorías da unos ${num(3000 / FRIGORIAS_POR_KW)} kW de frío.` },
+  { p: '¿Qué es mejor, SEER alto o bajo?', r: 'Alto. Un SEER el doble de alto significa la mitad de electricidad para el mismo frío. El SCOP es lo mismo para la calefacción.' },
+  { p: '¿Sirve para un aire portátil?', r: 'Sí, pero con otro dato. La etiqueta de los portátiles de un solo tubo da directamente el consumo de una hora, en kWh/60 min. Elige “Portátil” y escríbelo.' },
+  { p: '¿Por qué mi consumo real es distinto?', r: 'Porque el aparato no trabaja siempre a la misma potencia: al alcanzar la temperatura baja o se para, y con mucho calor fuera rinde menos. También influyen el aislamiento, el sol y los grados que elijas. Un enchufe con medidor o el consumo por horas de tu distribuidora te darán el dato real.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de consumo del aire acondicionado',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Cuánto consume un aire acondicionado</h1>
+  <p>
+    Un aparato de {num(ejemplo.kw)} kW con SEER {num(ejemplo.seer)} gasta unos <strong class="cifra">{dos(porHora)} kWh</strong> por hora de trabajo.
+    Con {ejemplo.horas} horas al día son {eur(alMes * precio)} al mes. Pon los datos de tu etiqueta para ver los tuyos.
+  </p>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Calcula el tuyo</h2>
+    <form id="calc-aire" class="calc-form" novalidate>
+      <label>Uso
+        <select name="modo">
+          <option value="frio">Enfriar</option>
+          <option value="calor">Calentar</option>
+          <option value="portatil">Portátil de un tubo</option>
+        </select>
+      </label>
+      <label data-campo="kw"><span data-texto="kw">Potencia de frío</span> <span class="campo"><input type="number" name="kw" inputmode="decimal" min="0.5" max="20" step="any" value={ejemplo.kw} /><span>kW</span></span></label>
+      <label data-campo="r"><span data-texto="r">SEER</span> <input type="number" name="r" inputmode="decimal" min="1" max="15" step="any" value={ejemplo.seer} /></label>
+      <label data-campo="hora" hidden>Consumo de la etiqueta <span class="campo"><input type="number" name="hora" inputmode="decimal" min="0.1" max="10" step="any" value="1" /><span>kWh/60 min</span></span></label>
+      <label>Horas al día <input type="number" name="horas" inputmode="decimal" min="0" max="24" step="any" value={ejemplo.horas} /></label>
+      <label>Días al mes <input type="number" name="dias" inputmode="numeric" min="0" max="31" step="1" value={ejemplo.dias} /></label>
+      <label>Precio con impuestos <span class="campo"><input type="number" name="precio" inputmode="decimal" min="0" max="5" step="any" value={precio} /><span>€/kWh</span></span></label>
+    </form>
+    <div id="aire-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>Una hora: {dos(porHora)} kWh</span><strong class="cifra">{eur(porHora * precio)}</strong></li>
+        <li><span>Un mes: {num(alMes, 0)} kWh</span><strong class="cifra">{eur(alMes * precio)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">
+      El precio de partida es la media del PVPC de los últimos {ventana.length} días, con el impuesto eléctrico y el IVA. Si estás en el mercado libre, pon el de tu contrato con impuestos.
+      Supone que el aparato da toda esa potencia durante las horas que escribes, así que suele quedar por encima del gasto real.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section class="explicacion">
+    <h2>Qué números mirar en la etiqueta</h2>
+    <ul>
+      <li><strong>kW:</strong> el frío o el calor que da. No es lo que gasta. Si tu aparato viene en frigorías, divide entre {FRIGORIAS_POR_KW}.</li>
+      <li><strong>SEER:</strong> cuánto frío da por cada kWh de luz, de media en una temporada.</li>
+      <li><strong>SCOP:</strong> lo mismo para el calor. La etiqueta puede dar varios, según la zona climática; el de la zona media es obligatorio.</li>
+      <li><strong>kWh/annum:</strong> el consumo anual calculado con un uso fijo de {ac.horasFrio} horas a plena potencia en frío. Vale para comparar aparatos, no para saber tu gasto.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="clases-titulo">
+    <h2 id="clases-titulo">Lo que cambia de una clase a otra</h2>
+    <p>Consumo en frío de una temporada de {ac.horasFrio} horas, la que usa la etiqueta, con el SEER mínimo de cada clase:</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Clase</th><th scope="col" class="num">SEER</th>{potencias.map((p) => <th scope="col" class="num">{num(p)} kW</th>)}</tr></thead>
+      <tbody>
+        {ac.clases.map((c) => (
+          <tr><td>{c.clase}</td><td class="num cifra">{dos(c.seer)}</td>{potencias.map((p) => <td class="num cifra">{num(anual(p, c.seer), 0)} kWh</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      En un aparato de {num(ejemplo.kw)} kW, pasar de la clase {claseB.clase} a la {claseTop.clase} ahorra unos {num(anual(ejemplo.kw, claseB.seer) - anual(ejemplo.kw, claseTop.seer), 0)} kWh en esa temporada,
+      o {eur((anual(ejemplo.kw, claseB.seer) - anual(ejemplo.kw, claseTop.seer)) * precio)} a {num(precio, 3)} €/kWh. Si lo usas el doble de horas, el ahorro también es el doble. Compáralo con la diferencia de precio en la tienda.
+    </p>
+    <p class="nota">La etiqueta de los modelos comercializados desde 2019 va de A+++ a D; aquí están las cinco clases más altas. Los portátiles se clasifican con otros límites.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cómo se calcula, con un ejemplo</h2>
+    <ol>
+      <li>{num(ejemplo.kw)} kW de frío entre un SEER de {num(ejemplo.seer)} son {dos(porHora)} kWh de luz por hora.</li>
+      <li>Por {ejemplo.horas} horas y {ejemplo.dias} días, {num(alMes, 0)} kWh al mes.</li>
+      <li>A {num(precio, 3)} €/kWh con impuestos, {eur(alMes * precio)}.</li>
+    </ol>
+    <p>No se cuenta la potencia contratada, que pagas igual lo enciendas o no.</p>
+    <h2>Cómo gastar menos</h2>
+    <ul>
+      <li>Con el PVPC, enfría la casa en <a href="/horas-mas-baratas-luz/">las horas baratas del día</a> y mantén después las persianas bajadas.</li>
+      <li>Elige una potencia acorde con la habitación. Pide a quien lo instale el cálculo, no solo los metros cuadrados.</li>
+      <li>Al comparar dos aparatos de la misma potencia, fíjate en el SEER exacto: la clase A++ abarca desde {dos(ac.clases[1].seer)} hasta {dos(claseTop.seer)}.</li>
+    </ul>
+  </section>
+
+  <EspacioAfiliado titulo="medidores de consumo" detalle="Enchufes con medidor para comprobar el gasto real de un portátil. Precio solo si lo da el programa." programa="Amazon Afiliados España (pendiente de alta)" />
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Clases, SEER y horas de referencia: <a href={ac.url} rel="nofollow">{ac.norma}</a>, anexos II y VII, revisado el {fechaCorta(etiqueta.revisado)}.
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>. Impuestos: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>,
+      y <a href={datos.iva.url} rel="nofollow">{datos.iva.norma}</a>, revisados el {fechaCorta(datos.revisado)}. Los consumos de la tabla son cálculos nuestros con esos límites; la potencia, las horas y los días del ejemplo son supuestos.
+    </p>
+    <p>¿Y el resto de la casa? Mira <a href="/calculadoras/consumo-electrodomesticos/">cuánto consumen los electrodomésticos</a> o calcula <a href="/calculadoras/factura-luz/">la factura completa</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-aire" set:html={JSON.stringify({ seer: ejemplo.seer, scop: ejemplo.scop })} />
+  <script>
+    import { kwhClima } from '../../../lib/aparatos.mjs';
+    const ini = JSON.parse(document.getElementById('datos-aire')!.textContent!);
+    const form = document.getElementById('calc-aire') as HTMLFormElement;
+    const salida = document.getElementById('aire-resultado')!;
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    const num = (v: number, d: number) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+    const ver = (n: string, si: boolean) => { (form.querySelector(`[data-campo="${n}"]`) as HTMLElement).hidden = !si; };
+    const texto = (n: string, t: string) => { form.querySelector(`[data-texto="${n}"]`)!.textContent = t; };
+
+    function preparar() {
+      const modo = campo('modo').value;
+      ver('kw', modo !== 'portatil'); ver('r', modo !== 'portatil'); ver('hora', modo === 'portatil');
+      texto('kw', modo === 'calor' ? 'Potencia de calor' : 'Potencia de frío');
+      texto('r', modo === 'calor' ? 'SCOP' : 'SEER');
+    }
+    function calcular() {
+      const portatil = campo('modo').value === 'portatil';
+      const nombres = [...(portatil ? ['hora'] : ['kw', 'r']), 'horas', 'dias', 'precio'];
+      if (nombres.some((n) => campo(n).value === '' || !campo(n).validity.valid)) {
+        salida.innerHTML = '<p class="nota">Revisa los datos: potencia de 0,5 a 20 kW, SEER o SCOP de 1 a 15, consumo por hora de 0,1 a 10 kWh, hasta 24 horas al día, hasta 31 días y precio de 0 a 5 €/kWh.</p>';
+        return;
+      }
+      const v = (n: string) => Number(campo(n).value);
+      const hora = portatil ? v('hora') : kwhClima(v('kw'), v('r'), 1);
+      const mes = hora * v('horas') * v('dias');
+      salida.innerHTML = `<ul class="calc-lista"><li><span>Una hora: ${num(hora, 2)} kWh</span><strong class="cifra">${eur(hora * v('precio'))}</strong></li>`
+        + `<li><span>Un mes: ${num(mes, 0)} kWh</span><strong class="cifra">${eur(mes * v('precio'))}</strong></li></ul>`;
+    }
+    campo('modo').addEventListener('change', () => {
+      campo('r').value = String(campo('modo').value === 'calor' ? ini.scop : ini.seer);
+      preparar(); calcular();
+    });
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    preparar(); calcular();
+  </script>
+</Base>

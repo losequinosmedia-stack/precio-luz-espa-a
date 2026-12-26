@@ -1,0 +1,123 @@
+{
+  "fuente": "BOE, resoluciones de la Dirección General de Política Energética y Minas sobre el precio máximo del butano envasado",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23896",
+  "revisado": "2026-12-24",
+  "envaseKg": 12.5,
+  "precios": [
+    {
+      "desde": "2025-01-21",
+      "ctsKg": 108.5778,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-879"
+    },
+    {
+      "desde": "2025-03-18",
+      "ctsKg": 115.3287,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-5189"
+    },
+    {
+      "desde": "2025-05-20",
+      "ctsKg": 117.5357,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-9811"
+    },
+    {
+      "desde": "2025-07-15",
+      "ctsKg": 111.6589,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-14457"
+    },
+    {
+      "desde": "2025-09-16",
+      "ctsKg": 106.076,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-18189"
+    },
+    {
+      "desde": "2025-11-18",
+      "ctsKg": 100.7722,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-23213"
+    },
+    {
+      "desde": "2026-01-20",
+      "ctsKg": 101.5583,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1077"
+    },
+    {
+      "desde": "2026-03-17",
+      "ctsKg": 106.6362,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-6094"
+    },
+    {
+      "desde": "2026-05-19",
+      "ctsKg": 111.968,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-10669"
+    },
+    {
+      "desde": "2026-07-21",
+      "ctsKg": 117.5664,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-15740"
+    },
+    {
+      "desde": "2026-09-15",
+      "ctsKg": 123.4447,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-19115"
+    },
+    {
+      "desde": "2026-11-17",
+      "ctsKg": 127.7838,
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23896"
+    }
+  ],
+  "iva": {
+    "tipo": 21,
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740#a90"
+  },
+  "hidrocarburos": {
+    "nota": "Epígrafe 1.8, GLP para usos distintos a los de carburante, en euros por tonelada. Si hay varios valores posibles es porque la norma los hace depender del IPC y el tipo aplicado no está confirmado por este sitio.",
+    "general": {
+      "eurTonelada": [
+        15
+      ],
+      "norma": "Ley 38/1992, artículo 50",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a50"
+    },
+    "tramos": [
+      {
+        "desde": "2026-12-01",
+        "hasta": "2026-12-31",
+        "eurTonelada": [
+          0
+        ],
+        "norma": "Real Decreto-ley 25/2026",
+        "condicion": {
+          "umbral": 15,
+          "ipcOctubre": 16.1,
+          "urlIpc": "https://www.fide.es/2026/11/19/diciembre-medidas-para-paliar-los-efectos-del-incremento-de-precios-por-la-crisis-de-oriente-medio/"
+        },
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265"
+      },
+      {
+        "desde": "2027-01-01",
+        "hasta": "2027-01-31",
+        "eurTonelada": [
+          0
+        ],
+        "norma": "Real Decreto-ley 49/2026, artículo 1",
+        "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787"
+      }
+    ]
+  },
+  "tope": {
+    "ctsKg": 127.7838,
+    "hasta": "2027-06-30",
+    "norma": "Real Decreto-ley 25/2026, artículo 3",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-20265"
+  },
+  "teorico": {
+    "desde": "2026-11-17",
+    "ctsKg": 146.4901,
+    "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-23896"
+  },
+  "metodologia": {
+    "norma": "Orden IET/389/2015",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-2495"
+  },
+  "miteco": "https://www.miteco.gob.es/en/energia/hidrocarburos-nuevos-combustibles/glp/precios/gases-licuados-del-petroleo-envasados.html"
+}

@@ -1,0 +1,22 @@
+{
+  "fuente": "BOE, Real Decreto 88/2026, Reglamento general de suministro, comercialización y agregación de energía eléctrica (texto consolidado)",
+  "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-3212",
+  "revisado": "2026-12-25",
+  "norma": "Real Decreto 88/2026",
+  "diasHabilesCambio": 10,
+  "diasHabilesExtraCampo": 5,
+  "penalizacionMaxPct": 5,
+  "diasLiquidacion": 42,
+  "diasHabilesReclamacion": 15,
+  "mesesAvisoCambio": 1,
+  "derechos": {
+    "norma": "MITECO, derechos de los consumidores",
+    "url": "https://www.miteco.gob.es/en/energia/pobreza-energetica/ep-002/pe-005.html"
+  },
+  "desistimiento": {
+    "dias": 14,
+    "diasVisitaNoSolicitada": 30,
+    "norma": "Real Decreto Legislativo 1/2007, artículo 102",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-20555#a102"
+  }
+}

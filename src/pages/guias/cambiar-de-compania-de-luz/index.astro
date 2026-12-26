@@ -1,0 +1,137 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import c from '../../../data/cambio-comercializador.json';
+import { fechaCorta } from '../../../lib/fechas.mjs';
+import { topePenalizacion } from '../../../lib/contrato.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// Ejemplo editable: no representa un consumo medio ni una oferta concreta.
+const ejemplo = { kwh: 3000, precio: 0.12, meses: 6 };
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const tope = topePenalizacion(ejemplo.kwh, ejemplo.precio, ejemplo.meses, c.penalizacionMaxPct);
+const plazoLargo = c.diasHabilesCambio + c.diasHabilesExtraCampo;
+
+const titulo = 'Cambiar de compañía de luz: pasos, plazos y coste';
+const descripcion = `Cómo cambiar de compañía de luz en 2026: qué necesitas, cuánto tarda, cuándo te pueden cobrar por irte y qué hacer si te cambian sin permiso.`;
+const preguntas = [
+  { p: '¿Cuánto cuesta cambiar de compañía de luz?', r: `El cambio es gratis para los hogares con peaje 2.0TD. Solo pueden cobrarte por irte si tu contrato es a precio fijo y aún no ha pasado la primera prórroga anual, y con un tope del ${c.penalizacionMaxPct} % de la energía que quedara por suministrar.` },
+  { p: '¿Cuánto tarda?', r: `Como máximo ${c.diasHabilesCambio} días hábiles desde que firmas el contrato nuevo, o ${plazoLargo} si hace falta una actuación compleja en la instalación. También puedes pedir una fecha concreta.` },
+  { p: '¿Tengo que avisar a mi compañía actual?', r: 'No hace falta que des de baja la luz. El cambio empieza cuando firmas con la nueva, y es ella la que lo solicita a la distribuidora. La distribuidora se lo comunica a la antigua y a ti.' },
+  { p: '¿Puedo volver al PVPC?', r: 'Sí, si tienes derecho a él: particulares y microempresas con 10 kW o menos. El paso tampoco tiene coste, salvo la penalización de un contrato a precio fijo que no haya cumplido el primer año.' },
+  { p: '¿Pierdo el bono social?', r: 'Sí, si pasas al mercado libre. La nueva compañía tiene que avisarte antes de firmar y darte una estimación de lo que pagarás de más o de menos al año.' },
+  { p: '¿Y si me arrepiento?', r: `En los contratos hechos por internet, por teléfono o fuera de la tienda tienes ${c.desistimiento.dias} días naturales para echarte atrás sin dar motivos, o ${c.desistimiento.diasVisitaNoSolicitada} si te lo vendieron en una visita a casa que no habías pedido. Si pediste que el suministro empezara antes, puede que tengas que pagar la luz consumida.` },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Cómo cambiar de compañía de luz</h1>
+  <p>
+    Se hace firmando con la compañía nueva: ella tramita el resto. Es gratis, tarda {c.diasHabilesCambio} días hábiles como máximo
+    y solo te pueden cobrar por irte en un caso, el de un contrato a precio fijo que no ha llegado a su primera prórroga anual.
+  </p>
+
+  <section class="resumen" aria-label="Lo básico">
+    <div class="dato"><p class="dato-titulo">Coste del cambio</p><p class="dato-valor cifra">0 €</p><p class="dato-extra">con peaje 2.0TD</p></div>
+    <div class="dato"><p class="dato-titulo">Plazo máximo</p><p class="dato-valor cifra">{c.diasHabilesCambio} días</p><p class="dato-extra">hábiles, desde la firma</p></div>
+    <div class="dato"><p class="dato-titulo">Tope por irte antes</p><p class="dato-valor cifra">{c.penalizacionMaxPct} %</p><p class="dato-extra">solo a precio fijo, el primer año</p></div>
+  </section>
+
+  <section class="explicacion">
+    <h2>Los pasos</h2>
+    <ol>
+      <li><strong>Busca una factura reciente.</strong> Necesitas el CUPS (el código de tu punto de suministro, empieza por ES), la potencia contratada y los kWh de punta, llano y valle.</li>
+      <li><strong>Mira qué contrato tienes.</strong> Tipo de precio, fecha de la firma y servicios añadidos. Si tienes el <a href="/guias/bono-social/">bono social</a>, piénsalo dos veces: se pierde en el mercado libre.</li>
+      <li><strong>Compara con tu consumo.</strong> Pon la oferta en nuestro <a href="/calculadoras/comparador-tarifas-luz/">comparador con el PVPC</a> y busca otras en el <a href="https://comparador.cnmc.gob.es" rel="nofollow">comparador oficial de la CNMC</a>.</li>
+      <li><strong>Pide el documento resumen.</strong> La compañía tiene que enviártelo antes de firmar, aparte del contrato, con las condiciones principales y la posible penalización.</li>
+      <li><strong>Firma con la nueva.</strong> Comprueba el titular, la dirección y el CUPS. Puedes decir desde qué fecha quieres el cambio.</li>
+      <li><strong>Guarda la última factura de la antigua.</strong> Tiene {c.diasLiquidacion} días desde el cambio para hacerte la liquidación final.</li>
+    </ol>
+    <p>La distribuidora, que es la que lleva la luz hasta tu casa y lee el contador, sigue siendo la misma. No se elige.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras los pasos." alto="100px" />
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">¿Cuánto te podrían cobrar por irte antes?</h2>
+    <p>Solo si tu contrato es a precio fijo y sigue en su primer año.</p>
+    <form id="calc-salida" class="calc-form" novalidate>
+      <label>Consumo al año <span class="campo"><input type="number" name="kwh" inputmode="decimal" min="0" max="50000" step="any" value={ejemplo.kwh} /><span>kWh</span></span></label>
+      <label>Precio del contrato <span class="campo"><input type="number" name="precio" inputmode="decimal" min="0" max="5" step="any" value={ejemplo.precio} /><span>€/kWh</span></span></label>
+      <label>Meses que faltan <input type="number" name="meses" inputmode="decimal" min="0" max="12" step="any" value={ejemplo.meses} /></label>
+    </form>
+    <div id="salida-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista"><li><span>Tope orientativo, sin impuestos</span><strong class="cifra">{eur(tope)}</strong></li></ul>
+    </div>
+    <p class="nota">
+      La norma fija el máximo en el {c.penalizacionMaxPct} % de la energía estimada pendiente de suministro. Aquí la valoramos al precio de tu contrato y repartimos el consumo por igual entre los meses;
+      la compañía usa su propia estimación. Es un tope, no lo que siempre se paga: si te cobra, le toca a ella demostrar que tu marcha le causa una pérdida.
+    </p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cuándo no pueden cobrarte nada</h2>
+    <ul>
+      <li>Si tienes el PVPC.</li>
+      <li>Si tu contrato no es a precio fijo.</li>
+      <li>Si es a precio fijo y ya se ha prorrogado una vez.</li>
+      <li>Si la compañía te avisa de que cambia las condiciones y decides irte. Tiene que hacerlo por escrito, aparte de la factura y con al menos un mes de antelación.</li>
+      <li>Si te pasas al PVPC y acreditas que cumples los requisitos de consumidor vulnerable. En ese caso tampoco valen las permanencias de los servicios añadidos.</li>
+    </ul>
+    <p>Esto vale para personas físicas con peaje 2.0TD, el habitual en las casas. Las empresas se rigen por lo que firmen.</p>
+    <p>
+      Los <strong>servicios añadidos</strong>, como un mantenimiento, terminan a la vez que la luz salvo que digas lo contrario. Aun así, mira si tienen una permanencia propia.
+    </p>
+
+    <h2>Si te llaman o llaman a tu puerta</h2>
+    <p>
+      Las compañías no pueden hacerte publicidad ni venderte un contrato por teléfono si no lo has pedido, salvo las excepciones de la normativa de telecomunicaciones.
+      Si contratas en una llamada, tienen que grabarla entera y darte la grabación si la pides. No enseñes tu factura ni dictes el CUPS a quien no conozcas: con esos datos se puede tramitar un cambio.
+    </p>
+
+    <h2>Si te han cambiado sin tu permiso</h2>
+    <ol>
+      <li>Reclama por escrito a la compañía que aparece ahora y pide la prueba de tu consentimiento. Está obligada a guardarla cinco años.</li>
+      <li>Exige volver a tu contrato anterior. La norma obliga a devolverte a él, con los gastos del cambio a cargo de la compañía que lo hizo mal.</li>
+      <li>No tienes que pagar un suministro o un servicio que no pediste.</li>
+      <li>Si en {c.diasHabilesReclamacion} días hábiles no te dan una respuesta satisfactoria, acude a consumo de tu comunidad autónoma o a una Junta Arbitral de Consumo.</li>
+    </ol>
+  </section>
+
+  <EspacioAfiliado titulo="tarifas del mercado libre" detalle="Enlace al alta de compañías con programa aprobado, señalado como afiliado." programa="Octopus Energy (Tradedoubler) y otros, pendientes de alta" />
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Plazos, coste, penalización y reclamaciones: <a href={c.url} rel="nofollow">Reglamento general de suministro, {c.norma}</a>, artículos 6, 13, 18, 19, 28, 32, 51 y 55 a 58, y
+      {' '}<a href={c.derechos.url} rel="nofollow">{c.derechos.norma}</a>. Derecho a echarse atrás: <a href={c.desistimiento.url} rel="nofollow">{c.desistimiento.norma}</a>. Revisado el {fechaCorta(c.revisado)}.
+    </p>
+    <p>¿Aún no sabes con quién irte? Lee <a href="/guias/mejor-compania-de-luz/">cómo elegir la mejor compañía de luz para tu casa</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-salida" set:html={JSON.stringify({ pct: c.penalizacionMaxPct })} />
+  <script>
+    import { topePenalizacion } from '../../../lib/contrato.mjs';
+    const { pct } = JSON.parse(document.getElementById('datos-salida')!.textContent!);
+    const form = document.getElementById('calc-salida') as HTMLFormElement;
+    const salida = document.getElementById('salida-resultado')!;
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    function calcular() {
+      const nombres = ['kwh', 'precio', 'meses'];
+      if (nombres.some((n) => campo(n).value === '' || !campo(n).validity.valid)) {
+        salida.innerHTML = '<p class="nota">Revisa los datos: hasta 50.000 kWh al año, precio de 0 a 5 €/kWh y de 0 a 12 meses.</p>';
+        return;
+      }
+      const [kwh, precio, meses] = nombres.map((n) => Number(campo(n).value));
+      const t = topePenalizacion(kwh, precio, meses, pct).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+      salida.innerHTML = `<ul class="calc-lista"><li><span>Tope orientativo, sin impuestos</span><strong class="cifra">${t}</strong></li></ul>`;
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>
