@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const titulo = 'Política de cookies';
+const descripcion = 'Qué cookies usa este sitio (hoy, ninguna), qué cambiará cuando haya publicidad y cómo puedes bloquear o borrar las cookies en tu navegador.';
+---
+<Base titulo={titulo} descripcion={descripcion}>
+  <article class="explicacion">
+    <h1>Política de cookies</h1>
+    <p>
+      Una cookie es un pequeño archivo que una web guarda en tu navegador para recordar algo entre visitas o para medir lo que haces.
+      La ley española obliga a informarte de las cookies que se usan y a pedirte permiso para las que no son estrictamente
+      necesarias.
+    </p>
+
+    <h2>Cookies que usa este sitio hoy</h2>
+    <p>
+      Ninguna. Las páginas no instalan cookies propias ni de terceros, no cargan herramientas de analítica ni de publicidad y las
+      fuentes tipográficas se sirven desde el propio sitio. Por eso no te mostramos ningún aviso de consentimiento.
+    </p>
+    <p>
+      La calculadora de la portada funciona en tu navegador y no guarda nada cuando cierras la página.
+    </p>
+
+    <h2>Qué cambiará</h2>
+    <p>
+      Cuando el sitio abra al público tendrá publicidad de Google AdSense, que usa cookies para mostrar y medir anuncios. Antes de
+      activarla añadiremos un aviso de consentimiento: podrás aceptar, rechazar o elegir por tipo de cookie, con la misma facilidad
+      para rechazar que para aceptar. En esta página tendrás la lista de cookies, quién las instala, para qué y cuánto duran.
+    </p>
+
+    <h2>Cómo bloquear o borrar cookies</h2>
+    <p>
+      Todos los navegadores permiten ver, bloquear y borrar cookies desde su configuración, en el apartado de privacidad. Si bloqueas
+      todas las cookies, algunas webs pueden dejar de funcionar bien; este sitio seguirá funcionando igual.
+    </p>
+
+    <p class="nota">
+      Norma aplicable: artículo 22.2 de la <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-13758" rel="nofollow">Ley 34/2002, de servicios de la sociedad de la información (LSSI)</a>,
+      consultada en el BOE el 21/12/2026. Página revisada el 21/12/2026. Ver también la <a href="/privacidad/">política de privacidad</a>.
+    </p>
+  </article>
+</Base>

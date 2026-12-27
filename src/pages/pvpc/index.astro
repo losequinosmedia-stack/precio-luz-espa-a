@@ -1,0 +1,138 @@
+---
+import Base from '../../layouts/Base.astro';
+import GraficoHoras from '../../components/GraficoHoras.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import cond from '../../data/pvpc-condiciones.json';
+import cambio from '../../data/cambio-comercializador.json';
+import bono from '../../data/bono-social.json';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { descuentoVigente } from '../../lib/bono-social.mjs';
+import { fechaMadrid, fechaLarga, fechaSinDia, fechaCorta } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto, mediaDiaria } from '../../lib/precios.mjs';
+import { grafo, faqPage } from '../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia, esHoy, manana } = diaReferencia(hoy);
+const filas = prepararHoras(dia.horas);
+const r = resumenDia(filas);
+const d = descuentoVigente(bono.descuentos, hoy);
+const pct = (v) => `${v.toLocaleString('es-ES')} %`;
+
+// Hoy frente a los días anteriores publicados (media simple de las medias diarias).
+const previos = dias.filter((x) => x.fecha < dia.fecha);
+const comparar = [7, 30].filter((n) => previos.length >= n).map((n) => {
+  const lista = previos.slice(-n).map((x) => mediaDiaria(x.horas));
+  const media = lista.reduce((s, v) => s + v, 0) / n;
+  return { n, media, dif: Math.round(((r.media - media) / media) * 1000) / 10 };
+});
+
+const titulo = `PVPC hoy, ${fechaSinDia(dia.fecha)}: precio y qué es`;
+const descripcion = `El PVPC cuesta hoy de media ${formatoKwh(r.media)} €/kWh. Qué es la tarifa regulada de la luz, quién puede contratarla, cómo se calcula y con qué compañías.`;
+const preguntas = [
+  { p: '¿Cómo sé si tengo el PVPC?', r: 'Míralo en la factura: el contrato tiene que ser de precio voluntario para el pequeño consumidor (PVPC) y la compañía, una de las comercializadoras de referencia de la lista de esta página. Si es otra, estás en el mercado libre.' },
+  { p: '¿Qué diferencia hay con el mercado libre?', r: 'En el PVPC el precio de cada hora sale de una fórmula oficial y cambia a diario. En el mercado libre pagas lo que diga tu contrato, que puede ser un precio fijo. Con el comparador de tarifas de este sitio puedes enfrentar tu oferta con el PVPC.' },
+  { p: '¿Puedo cambiarme al PVPC?', r: `Sí, si eres particular o microempresa y tienes ${cond.potenciaMaxKw} kW o menos de potencia contratada. Se pide a una comercializadora de referencia y el cambio tarda como máximo ${cambio.diasHabilesCambio} días hábiles, o ${cambio.diasHabilesCambio + cambio.diasHabilesExtraCampo} si hace falta una actuación compleja en la instalación. Si tu contrato actual es a precio fijo y no ha cumplido el primer año, mira si tiene penalización.` },
+  { p: '¿El PVPC tiene permanencia?', r: 'No. El contrato es anual y se prorroga solo, pero puedes dejarlo antes sin coste.' },
+  { p: '¿El precio incluye los impuestos?', r: 'No. El precio por horas lleva la energía, los peajes y los cargos. La potencia, el impuesto eléctrico, el alquiler del contador y el IVA se suman en la factura.' },
+  { p: '¿Hace falta el PVPC para el bono social?', r: `Sí. El descuento, ahora del ${pct(d.vulnerable)} o del ${pct(d.severo)}, solo se aplica sobre el PVPC.` },
+];
+const jsonLd = grafo({
+  '@type': 'Dataset',
+  name: `PVPC del ${dia.fecha}`,
+  description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, por horas, en euros por kWh.',
+  temporalCoverage: dia.fecha,
+  isBasedOn: dia.url,
+  creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>PVPC hoy, {fechaLarga(dia.fecha)}</h1>
+  {!esHoy && (
+    <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
+  )}
+
+  <section class="lectura" aria-label="PVPC medio del día">
+    <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{fechaSinDia(dia.fecha)}</span></div>
+    <p class="lectura-etiqueta">Precio medio del día</p>
+    <p class="lectura-valor" style="margin:0">{formatoKwh(r.media)}<small>€/kWh</small></p>
+    <div class="lectura-pie">
+      <span>Más barata: {franjaTexto(r.min.hora)}, {formatoKwh(r.min.eurKwh)} €</span>
+      <span>Más cara: {franjaTexto(r.max.hora)}, {formatoKwh(r.max.eurKwh)} €</span>
+    </div>
+  </section>
+
+  {comparar.length > 0 && (
+    <section aria-labelledby="comparar-titulo">
+      <h2 id="comparar-titulo">¿Está caro hoy?</h2>
+      <table class="horas">
+        <thead><tr><th scope="col">Comparado con</th><th scope="col" class="num">Media €/kWh</th><th scope="col" class="num">Hoy</th></tr></thead>
+        <tbody>
+          {comparar.map((c) => (
+            <tr>
+              <td>Los {c.n} días anteriores</td>
+              <td class="num cifra">{formatoKwh(c.media)}</td>
+              <td class="num cifra"><span class={c.dif > 0 ? 'sube' : 'baja'}>{c.dif > 0 ? '+' : ''}{pct(c.dif)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )}
+
+  <h2>PVPC por horas</h2>
+  <GraficoHoras filas={filas} id="pvpc-grafico" />
+  <p>
+    La tabla completa está en <a href="/precio-luz-por-horas/">el precio de la luz por horas</a>.{' '}
+    {manana ? <>Ya puedes ver <a href="/precio-luz-manana/">el PVPC de mañana</a>.</> : <>El de mañana se publica hacia las 20:45 en <a href="/precio-luz-manana/">su página</a>.</>}
+  </p>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras el gráfico." alto="100px" />
+
+  <section class="explicacion">
+    <h2>Qué es el PVPC</h2>
+    <p>
+      Son las siglas de precio voluntario para el pequeño consumidor: la tarifa regulada de la luz. El Gobierno fija la fórmula y Red Eléctrica
+      publica cada tarde el precio de las 24 horas del día siguiente. Pagas cada kWh al precio de la hora en que lo gastas.
+    </p>
+    <h2>Quién puede contratarlo</h2>
+    <p>
+      Particulares y microempresas con una potencia contratada de {cond.potenciaMaxKw} kW o menos en todos los periodos.
+      Solo lo ofrecen las comercializadoras de referencia y no puede llevar otros servicios añadidos, como mantenimientos o seguros.
+    </p>
+    <h2>Cómo se calcula</h2>
+    <p>
+      El precio de cada hora suma el coste de producir la energía, los peajes y cargos y los costes de comercialización. Desde 2024 el coste de la energía
+      combina dos mercados, para que las subidas y bajadas de un día se noten menos. Los pesos actuales son:
+    </p>
+    <ul>
+      <li><strong>{cond.pesoMercadoDiario} %</strong> del mercado diario e intradiario, que cambia cada hora.</li>
+      <li><strong>{cond.pesoMercadoPlazo} %</strong> de los mercados a plazo: precios ya cerrados para el mes, el trimestre y el año.</li>
+    </ul>
+    <h2>Con qué compañías</h2>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">Comercializadora de referencia</th><th scope="col">Teléfono</th></tr></thead>
+    <tbody>
+      {cond.comercializadoras.map((c) => (
+        <tr><td>{c.nombre}{c.ambito && ` (solo ${c.ambito})`}</td><td class="num"><a href={`tel:+34${c.telefono.replaceAll(' ', '')}`}>{c.telefono}</a></td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="nota">El PVPC se calcula con la misma fórmula en todas. No tenemos relación con estas empresas ni cobramos por incluirlas. Los teléfonos son los que el Ministerio publica para pedir el bono social.</p>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precios: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, revisado el {fechaCorta(dia.revisado)}.
+      Condiciones y fórmula: <a href={cond.url} rel="nofollow">Real Decreto 216/2014, BOE</a>, artículos 5, 6 y 9.
+      Plazo del cambio: <a href={cambio.url} rel="nofollow">{cambio.norma}, artículo 18</a>.
+      Comercializadoras: <a href={cond.fuenteComercializadoras} rel="nofollow">Ministerio para la Transición Ecológica</a>. Revisado el {fechaCorta(cond.revisado)}.
+    </p>
+    <p>¿Tienes una oferta del mercado libre? Ponla en el <a href="/calculadoras/comparador-tarifas-luz/">comparador de tarifas</a> y mira cuál sale más barata. También puedes <a href="/calculadoras/factura-luz/">calcular tu factura con el PVPC</a> línea a línea.</p>
+    <p>¿Tu renta es baja, eres familia numerosa o cobras la pensión mínima? Mira si te corresponde <a href="/guias/bono-social/">el bono social de la luz</a>.</p>
+  </section>
+</Base>

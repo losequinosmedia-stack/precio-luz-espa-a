@@ -1,0 +1,195 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import datos from '../../../data/tur-gas.json';
+import { fechaMadrid, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
+import { precioVigente } from '../../../lib/butano.mjs';
+import { costeAnualTur, tramoTur, siguienteTrimestre, deudaSalida } from '../../../lib/gas.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { tramos, revisiones, iva, hidrocarburos: hc, limiteMateriaPrima: lim, rebajaDiciembre: reb, comercializadoras: cur } = datos;
+const vigente = precioVigente(revisiones, hoy);
+const anterior = revisiones[revisiones.indexOf(vigente) - 1];
+const revision = siguienteTrimestre(vigente.desde);
+const caducada = hoy >= revision;
+// La deuda publicada solo vale para salidas anteriores a la revisión siguiente.
+const deuda = caducada ? null : (vigente.deudaCtsKwh ?? null);
+
+const num = (v, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = (v) => `${num(v)} €`;
+const kwh = (v) => v.toLocaleString('es-ES', { useGrouping: 'always' });
+const rango = (i) => (i === 0 ? `Hasta ${kwh(tramos[0].hastaKwh)}` : `De ${kwh(tramos[i - 1].hastaKwh)} a ${kwh(tramos[i].hastaKwh)}`);
+const coste = (consumo, rev = vigente) => costeAnualTur(consumo, tramoTur(consumo, tramos), rev, hc.eurGigajulio, iva.tipo);
+
+// Ejemplo editable: no representa un consumo medio oficial.
+const ejemplo = 8000;
+const iEj = tramoTur(ejemplo, tramos);
+const c = coste(ejemplo);
+const cAntes = coste(ejemplo, anterior);
+const subida = ((vigente.variableCtsKwh[iEj] - anterior.variableCtsKwh[iEj]) / anterior.variableCtsKwh[iEj]) * 100;
+
+const titulo = 'Tarifa TUR de gas natural: precio, tramos y calculadora';
+const descripcion = `Precio de la tarifa regulada de gas (TUR) desde el ${fechaSinDia(vigente.desde)}: término fijo, kWh, cuánto pagas al año con impuestos y qué pasa si te vas.`;
+const preguntas = [
+  { p: '¿Qué es la TUR de gas?', r: 'Es la tarifa de último recurso: el precio del gas natural que fija el Gobierno y que solo pueden vender unas comercializadoras concretas. Equivale en el gas a lo que el PVPC es en la luz, pero no cambia cada hora, sino cada trimestre.' },
+  { p: '¿Quién puede contratarla?', r: `Los consumidores individuales con presión de suministro de hasta 4 bar y menos de ${kwh(datos.limiteKwhAnio)} kWh al año. También las comunidades de propietarios de viviendas y los edificios de vivienda de titularidad pública o de entidades sin ánimo de lucro, que tienen sus propios tramos.` },
+  { p: '¿Cómo sé si soy TUR.1, TUR.2 o TUR.3?', r: `Por el gas que gastas en un año. Hasta ${kwh(tramos[0].hastaKwh)} kWh es TUR.1, habitual en casas con cocina o calentador de gas. La TUR.2 llega hasta ${kwh(tramos[1].hastaKwh)} kWh y es la habitual con calefacción de gas. Por encima, TUR.3.` },
+  { p: '¿Cuándo cambia el precio?', r: `El precio del kWh se revisa el 1 de enero, abril, julio y octubre, si el coste del gas varía más de un 2 %. ${caducada ? `La última revisión prevista era la del ${fechaSinDia(revision)}.` : `La próxima revisión es el ${fechaSinDia(revision)}.`} Se publica en el BOE.` },
+  ...(vigente.deudaCtsKwh ? [{ p: '¿Me cobran si dejo la TUR?', r: 'Sí. Desde octubre de 2026 parte del coste del gas se ha aplazado, y quien se va antes de que se recupere paga su parte. Depende de los kWh que te hayan facturado desde entonces.' }] : []),
+  { p: '¿La TUR es la tarifa regulada de la luz?', r: 'No. La TUR que explica esta página es la del gas natural. En la luz, la tarifa regulada para hogares es el PVPC, y se contrata aparte: puedes tener una y no la otra.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de la tarifa TUR de gas natural',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Tarifa TUR de gas natural</h1>
+  <p>
+    Precios de la tarifa regulada de gas desde el {fechaSinDia(vigente.desde)}, sin impuestos. {!caducada && <>La próxima revisión es el {fechaSinDia(revision)}.</>}
+  </p>
+  {caducada && (
+    <p class="aviso" role="status">La tarifa se revisaba el {fechaSinDia(revision)} y todavía no hemos incorporado los precios nuevos. Compruébalos en el <a href="https://www.boe.es" rel="nofollow">BOE</a>.</p>
+  )}
+
+  <table class="horas">
+    <thead><tr><th scope="col">Consumo al año, en kWh</th><th scope="col" class="num">Fijo, €/mes</th><th scope="col" class="num">Gas, cts. €/kWh</th></tr></thead>
+    <tbody>
+      {tramos.map((t, i) => (
+        <tr><td><strong>{t.nombre}</strong><br /><span class="nota">{rango(i)}</span></td><td class="num cifra">{num(vigente.fijoEurMes[i])}</td><td class="num cifra">{num(vigente.variableCtsKwh[i], 4)}</td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Cuánto pagarías al año</h2>
+    <form id="tur" novalidate>
+      <div class="calc-form">
+        <label>Consumo al año <span class="campo"><input type="number" name="kwh" inputmode="decimal" min="0" max={datos.limiteKwhAnio} step="any" value={ejemplo} /><span>kWh</span></span></label>
+        {deuda && <label>Gastado desde el {fechaCorta(vigente.desde).slice(0, 5)} <span class="campo"><input type="number" name="desde" inputmode="decimal" min="0" max={datos.limiteKwhAnio} step="any" placeholder="Opcional" /><span>kWh</span></span></label>}
+      </div>
+      <p class="nota">El consumo de los últimos doce meses viene en tu factura. {kwh(ejemplo)} kWh es solo un ejemplo.{deuda && ' El segundo dato sirve para calcular lo que pagarías por irte ahora.'}</p>
+    </form>
+    <div id="tur-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>{tramos[iEj].nombre}, un año con impuestos</span><strong class="cifra">{eur(c.total)}</strong></li>
+        <li><span>Media al mes</span><strong class="cifra">{eur(c.total / 12)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">Supone que los precios de este trimestre se mantienen todo el año, y no será así: cambian cada tres meses. No incluye el alquiler del contador.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section aria-labelledby="ejemplo-titulo">
+    <h2 id="ejemplo-titulo">Cómo se calcula, con un ejemplo</h2>
+    <p>{kwh(ejemplo)} kWh al año, en {tramos[iEj].nombre}:</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Importe</th></tr></thead>
+      <tbody>
+        <tr><td>Término fijo: {num(vigente.fijoEurMes[iEj])} € × 12 meses</td><td class="num cifra">{eur(c.fijo)}</td></tr>
+        <tr><td>Gas: {num(vigente.variableCtsKwh[iEj], 4)} cts. € por kWh</td><td class="num cifra">{eur(c.variable)}</td></tr>
+        <tr><td>Impuesto sobre hidrocarburos: {num(hc.eurGigajulio)} € por gigajulio</td><td class="num cifra">{eur(c.hidrocarburos)}</td></tr>
+        <tr><td>IVA, {iva.tipo} % de todo</td><td class="num cifra">{eur(c.iva)}</td></tr>
+        <tr><td><strong>Total</strong></td><td class="num cifra"><strong>{eur(c.total)}</strong></td></tr>
+      </tbody>
+    </table>
+    <p>Con los precios del trimestre anterior y los mismos impuestos serían {eur(cAntes.total)}: el kWh de la {tramos[iEj].nombre} ha {subida > 0 ? 'subido' : 'bajado'} un {num(Math.abs(subida), 1)} %.</p>
+  </section>
+
+  {deuda && (
+    <section class="explicacion">
+      <h2>Lo que se ha aplazado, y lo que cuesta irse</h2>
+      <p>
+        En octubre de 2026 el Gobierno limitó al {lim.octubrePct} % la subida del coste del gas que entra en la TUR (<a href={lim.url} rel="nofollow">{lim.norma}</a>).
+        El resto no se perdona: se cobra en las revisiones siguientes. En la de enero de 2027 ese coste puede subir otro {lim.eneroPct} % como máximo.
+        El límite es para el coste del gas, no para el precio final, que además incluye peajes y otros costes.
+      </p>
+      <p>
+        Si dejas la TUR antes de esa revisión, pagas <span class="cifra">{num(deuda, 4)}</span> céntimos por cada kWh facturado desde el {fechaSinDia(vigente.desde)}, o desde
+        que la contrataste si fue después, más el coste financiero y los impuestos. Por ejemplo, con 3.000 kWh son {eur(deudaSalida(3000, deuda, iva.tipo))} con IVA, sin el coste financiero.
+        Súmalo antes de comparar con una oferta del mercado libre.
+      </p>
+      <p>Mientras quede algo por recuperar, la norma tampoco deja bajar el coste del gas reconocido en la tarifa.</p>
+    </section>
+  )}
+
+  <section aria-labelledby="historial-titulo">
+    <h2 id="historial-titulo">Precio del kWh en cada revisión</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Desde</th>{tramos.map((t) => <th scope="col" class="num">{t.nombre}</th>)}<th scope="col">Fuente</th></tr></thead>
+      <tbody>
+        {revisiones.filter((r) => r.desde <= hoy).reverse().map((r) => (
+          <tr><td>{fechaCorta(r.desde)}</td>{r.variableCtsKwh.map((v) => <td class="num cifra">{num(v, 2)}</td>)}<td><a href={r.url} rel="nofollow" aria-label={`Resolución del BOE en vigor desde el ${fechaCorta(r.desde)}`}>BOE</a></td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">Céntimos de euro por kWh, sin impuestos.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Dónde se contrata</h2>
+    <p>Solo en las comercializadoras de último recurso. Estas son las que figuran en la guía de la CNMC del {fechaSinDia(cur.fecha)}, la última que hemos encontrado:</p>
+    <ul>{cur.nombres.map((n) => <li>{n}</li>)}</ul>
+    <p>
+      Fíjate en el nombre completo: varias pertenecen a grupos que también venden gas a precio libre con una marca parecida. Los teléfonos están en <a href={cur.url} rel="nofollow">la guía de la CNMC</a>.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precios: <a href={vigente.url} rel="nofollow">resolución en vigor, BOE</a>. Método: <a href={datos.metodologia.url} rel="nofollow">{datos.metodologia.norma}</a>.
+      Impuestos: <a href={hc.url} rel="nofollow">{hc.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Usos habituales de cada tramo: <a href={cur.url} rel="nofollow">CNMC</a>.
+      Los importes con impuestos son cálculos nuestros con esos datos. Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+    <p class="nota">
+      La <a href={reb.url} rel="nofollow">rebaja de impuestos prevista para diciembre de 2026</a> dependía de que el gas natural subiera más de un {reb.umbral} %. En octubre subió un {num(reb.ipcOctubre, 1)} %,
+      según <a href={reb.urlIpc} rel="nofollow">una asesoría fiscal que cita al INE</a>, así que no se aplica. No hemos podido comprobarlo en el INE.
+    </p>
+    <p>¿Usas bombona? Mira <a href="/gas/bombona-butano/">el precio del butano</a>. Para la luz, la tarifa regulada es <a href="/pvpc/">el PVPC</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-tur" set:html={JSON.stringify({ tramos, vigente: { fijoEurMes: vigente.fijoEurMes, variableCtsKwh: vigente.variableCtsKwh }, deuda, eurGj: hc.eurGigajulio, iva: iva.tipo, max: datos.limiteKwhAnio })} />
+  <script>
+    import { costeAnualTur, tramoTur, deudaSalida } from '../../../lib/gas.mjs';
+    const d = JSON.parse(document.getElementById('datos-tur')!.textContent!);
+    const form = document.getElementById('tur') as HTMLFormElement;
+    const salida = document.getElementById('tur-resultado')!;
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    // null = vacío; NaN = no válido o fuera de rango.
+    const leer = (n: string) => {
+      const c = form.elements.namedItem(n) as HTMLInputElement | null;
+      if (!c || (c.value === '' && !c.validity.badInput)) return null;
+      const v = Number(c.value);
+      return c.validity.badInput || v < 0 || v > d.max ? NaN : v;
+    };
+    function calcular() {
+      const kwh = leer('kwh');
+      const desde = leer('desde');
+      if (kwh === null || Number.isNaN(kwh) || Number.isNaN(desde)) {
+        salida.innerHTML = `<p class="nota">Escribe tu consumo en kWh, entre 0 y ${d.max.toLocaleString('es-ES')}. Con más, un consumidor individual no puede acogerse a la TUR.</p>`;
+        return;
+      }
+      const i = tramoTur(kwh, d.tramos);
+      const c = costeAnualTur(kwh, i, d.vigente, d.eurGj, d.iva);
+      salida.innerHTML = `<ul class="calc-lista"><li><span>${d.tramos[i].nombre}, un año con impuestos</span><strong class="cifra">${eur(c.total)}</strong></li>`
+        + `<li><span>Media al mes</span><strong class="cifra">${eur(c.total / 12)}</strong></li>`
+        + (desde === null || !d.deuda ? '' : `<li><span>Por dejar la TUR ahora, con IVA</span><strong class="cifra">${eur(deudaSalida(desde, d.deuda, d.iva))}</strong></li>`)
+        + '</ul>'
+        + (desde === null || !d.deuda ? '' : '<p class="nota">A lo que pagarías por irte hay que sumar el coste financiero, que no calculamos.</p>');
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

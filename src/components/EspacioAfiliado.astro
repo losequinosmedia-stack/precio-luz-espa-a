@@ -1,0 +1,13 @@
+---
+// Lugar reservado para un bloque de afiliados. Sin programa aprobado no se muestran productos ni precios.
+import { MOSTRAR_ESPACIOS } from '../config.mjs';
+interface Props { titulo: string; detalle: string; programa: string }
+const { titulo, detalle, programa } = Astro.props;
+---
+{MOSTRAR_ESPACIOS && (
+  <aside class="espacio espacio-afiliado" aria-label="Espacio reservado para afiliados">
+    <strong>Afiliados · {titulo}</strong>
+    <span>{detalle}</span>
+    <span class="nota">Programa: {programa}. Enlaces con rel="nofollow sponsored" y aviso de afiliados.</span>
+  </aside>
+)}

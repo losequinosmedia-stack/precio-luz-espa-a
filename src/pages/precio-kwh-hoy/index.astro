@@ -1,0 +1,140 @@
+---
+import Base from '../../layouts/Base.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import { diaReferencia } from '../../lib/datos.mjs';
+import { fechaMadrid, fechaLarga } from '../../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto, costeUso } from '../../lib/precios.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dia, esHoy, manana } = diaReferencia(hoy);
+const filas = prepararHoras(dia.horas);
+const r = resumenDia(filas);
+const sinFecha = (f) => fechaLarga(f).replace(/^[^,]+, /, '');
+const mwh = (k) => (k * 1000).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const euros = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ejemplos = [
+  { texto: '1 kWh (un aparato de 1.000 W durante 1 hora)', kwh: 1 },
+  { texto: '10 kWh', kwh: 10 },
+  { texto: '100 kWh', kwh: 100 },
+].map((e) => ({
+  ...e,
+  barata: costeUso(e.kwh * 1000, 1, r.min.eurKwh),
+  media: costeUso(e.kwh * 1000, 1, r.media),
+  cara: costeUso(e.kwh * 1000, 1, r.max.eurKwh),
+}));
+
+const titulo = `Precio del kWh hoy, ${sinFecha(dia.fecha)}`;
+const descripcion = `El kWh de luz del PVPC cuesta hoy de media ${formatoKwh(r.media)} €: ${formatoKwh(r.min.eurKwh)} € en la hora más barata y ${formatoKwh(r.max.eurKwh)} € en la más cara.`;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Dataset',
+  name: `Precio del kWh del PVPC del ${dia.fecha}`,
+  description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, en euros por kWh.',
+  temporalCoverage: dia.fecha,
+  isBasedOn: dia.url,
+  creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
+};
+const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
+const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh) })) };
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio del kWh hoy, {fechaLarga(dia.fecha)}</h1>
+  {!esHoy && (
+    <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
+  )}
+
+  <section class="lectura" aria-label="Precio del kWh">
+    <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{sinFecha(dia.fecha)}</span></div>
+    <p class="lectura-etiqueta" id="kwh-etiqueta">Precio medio del kWh</p>
+    <p class="lectura-valor" id="kwh-valor" style="margin:0">{formatoKwh(r.media)}<small>€/kWh</small></p>
+  </section>
+
+  <div class="resumen">
+    <div class="dato">
+      <p class="dato-titulo">Media del día</p>
+      <p class="dato-valor cifra">{formatoKwh(r.media)}</p>
+      <p class="dato-extra">{mwh(r.media)} €/MWh</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">kWh más barato</p>
+      <p class="dato-valor cifra">{formatoKwh(r.min.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.min.hora)}</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">kWh más caro</p>
+      <p class="dato-valor cifra">{formatoKwh(r.max.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.max.hora)}</p>
+    </div>
+  </div>
+  <p>
+    Precio de cada hora en <a href="/precio-luz-por-horas/">el precio de la luz por horas</a>.{' '}
+    {manana ? <>Ya está publicado <a href="/precio-luz-manana/">el precio de mañana</a>.</> : <>El de mañana se publica hacia las 20:45 en <a href="/precio-luz-manana/">su página</a>.</>}
+  </p>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras el resumen." alto="100px" />
+
+  <section aria-labelledby="ejemplos-titulo">
+    <h2 id="ejemplos-titulo">Cuánto cuestan hoy 1, 10 y 100 kWh</h2>
+    <p>Coste solo del término de energía, sin potencia ni impuestos, con los precios de hoy.</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Consumo</th><th scope="col" style="text-align:right">Hora más barata</th><th scope="col" style="text-align:right">Media</th><th scope="col" style="text-align:right">Hora más cara</th></tr></thead>
+      <tbody>
+        {ejemplos.map((e) => (
+          <tr>
+            <td>{e.texto}</td>
+            <td class="precio cifra">{euros(e.barata)} €</td>
+            <td class="precio cifra">{euros(e.media)} €</td>
+            <td class="precio cifra">{euros(e.cara)} €</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">Para el coste de un aparato concreto según la hora a la que lo pongas, usa la calculadora de <a href="/">la portada</a>.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Qué es un kWh</h2>
+    <p>
+      El kilovatio hora (kWh) es la energía que gasta un aparato de 1.000 vatios funcionando durante una hora.
+      Uno de 2.000 W gasta 1 kWh en media hora; uno de 100 W necesita 10 horas para gastar lo mismo.
+      Tu factura cuenta los kWh que consumes en el periodo y los multiplica por el precio de cada hora.
+    </p>
+    <p>
+      Red Eléctrica publica el precio en euros por megavatio hora (€/MWh). Un MWh son 1.000 kWh, así que para pasar a €/kWh
+      se divide entre 1.000: hoy, {mwh(r.media)} €/MWh de media equivalen a {formatoKwh(r.media)} €/kWh.
+    </p>
+    <h2>Qué incluye este precio y qué no</h2>
+    <p>
+      Es el término de facturación de energía activa del PVPC 2.0TD, la tarifa regulada para hogares con hasta 10 kW de potencia contratada,
+      en la península. Incluye el coste de la energía y los peajes y cargos que se pagan por cada kWh consumido.
+    </p>
+    <p>
+      No incluye el término de potencia (lo que pagas por los kW contratados, consumas o no), el impuesto eléctrico,
+      el alquiler del contador ni el IVA, que se suman en la factura. Por eso el coste final de cada kWh es algo mayor que esta cifra.
+      Si tienes una tarifa del mercado libre, tu precio por kWh es el que fija tu contrato.
+    </p>
+    <p class="nota">
+      Fuentes: precios, <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>, revisado por este sitio el {fechaDe(dia.revisado)}.
+      Componentes del término de energía: <a href="https://www.esios.ree.es/es/pvpc" rel="nofollow">ESIOS, Red Eléctrica</a>, consultado el 20/12/2026.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 2" formato="Horizontal adaptable al final del contenido." alto="100px" />
+
+  <script type="application/json" id="datos-kwh" set:html={JSON.stringify(datosCliente)} />
+  <script>
+    // Si el día mostrado es hoy, la cifra grande pasa a ser el precio de la hora actual.
+    const d = JSON.parse(document.getElementById('datos-kwh')!.textContent!);
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const v: Record<string, string> = {}; p.forEach((x) => (v[x.type] = x.value));
+    if (d.fecha === `${v.year}-${v.month}-${v.day}`) {
+      const fila = d.filas.find((f: any) => f.h === v.hour);
+      if (fila) {
+        const sig = String((Number(fila.h) + 1) % 24).padStart(2, '0');
+        document.getElementById('kwh-etiqueta')!.textContent = `Precio del kWh ahora, de ${fila.h}:00 a ${sig}:00 (hora peninsular)`;
+        document.getElementById('kwh-valor')!.firstChild!.textContent = fila.p;
+      }
+    }
+  </script>
+</Base>

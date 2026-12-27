@@ -1,0 +1,142 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import datos from '../../../data/iva-luz.json';
+import canarias from '../../../data/canarias.json';
+import { fechaMadrid, fechaCorta, fechaSinDia } from '../../../lib/fechas.mjs';
+import { tramoVigente, desglosarIva } from '../../../lib/impuestos.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const actual = tramoVigente(datos.tramos, hoy);
+const { salvaguarda2026: s, enero2027: e27, condicion2024: c24, potenciaMaxRebajaKw: kwMax } = datos;
+const otro = datos.tipoRebajado;
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const pct = (v) => `${v.toLocaleString('es-ES', { maximumFractionDigits: 2 })}\u00a0%`;
+
+const ejemplo = 60; // importe editable, no es una factura media
+const r = desglosarIva(ejemplo, actual.iva, otro);
+
+const titulo = `IVA de la luz en ${hoy.slice(0, 4)}: ${pct(actual.iva)} y desde cuándo`;
+const descripcion = `La luz paga hoy un ${pct(actual.iva)} de IVA. Sobre qué se aplica, cuánto supone en tu factura, cuándo ha bajado desde 2021 y qué pasa en enero de 2027.`;
+const preguntas = [
+  { p: '¿Qué IVA tiene la luz ahora?', r: `El ${pct(actual.iva)}, desde el ${fechaSinDia(actual.desde)}. Es el mismo con el PVPC y en el mercado libre, porque lo fija la ley y no la compañía.` },
+  { p: '¿Baja el IVA de la luz en enero de 2027?', r: `No hay ninguna rebaja aprobada a ${fechaSinDia(datos.revisado)}. El ${e27.norma}, que prorroga otras ayudas durante enero, no incluye el IVA ni el impuesto eléctrico.` },
+  { p: '¿El IVA se paga también sobre el impuesto eléctrico?', r: 'Sí. La ley del IVA incluye en la base los impuestos especiales que gravan el mismo producto. Primero se suma el impuesto eléctrico y después se calcula el IVA sobre el resultado.' },
+  { p: '¿Pago menos IVA si tengo el bono social?', r: `No con el tipo actual. El bono social es un descuento en el precio, así que pagas menos IVA en euros porque la factura es más baja, pero el porcentaje es el mismo. Las rebajas al ${pct(otro)} de 2026 sí incluían a los vulnerables severos aunque tuvieran más de ${kwMax} kW.` },
+  { p: '¿Y en Canarias, Ceuta y Melilla?', r: `Allí no se aplica el IVA. En Canarias hay IGIC, que es del ${pct(canarias.igic.tipo)} para la luz de una vivienda con ${canarias.igic.potenciaMaxKw} kW o menos. Ceuta y Melilla tienen su propio impuesto, el IPSI.` },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>IVA de la luz: cuánto se paga y sobre qué</h1>
+  <p>
+    La luz paga un <strong>{pct(actual.iva)} de IVA</strong> en la península y Baleares desde el {fechaSinDia(actual.desde)}.
+    Se aplica a toda la factura: potencia, energía, contador e incluso el impuesto eléctrico.
+  </p>
+
+  <section class="resumen" aria-label="Impuestos de la luz">
+    <div class="dato"><p class="dato-titulo">IVA</p><p class="dato-valor cifra">{pct(actual.iva)}</p><p class="dato-extra">sobre el total</p></div>
+    <div class="dato"><p class="dato-titulo">Impuesto eléctrico</p><p class="dato-valor cifra">{pct(actual.electrico)}</p><p class="dato-extra">sobre potencia y energía</p></div>
+    <div class="dato"><p class="dato-titulo">Vigentes desde</p><p class="dato-valor cifra">{fechaCorta(actual.desde)}</p><p class="dato-extra">sin fecha de fin</p></div>
+  </section>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">¿Cuánto IVA hay en tu factura?</h2>
+    <form id="calc-iva" class="calc-form" novalidate>
+      <label>Total de la factura <span class="campo"><input type="number" name="total" inputmode="decimal" min="0" max="10000" step="any" value={ejemplo} /><span>€</span></span></label>
+    </form>
+    <div id="iva-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>Importe sin IVA</span><strong class="cifra" data-r="base">{eur(r.base)}</strong></li>
+        <li><span>IVA, {pct(actual.iva)}</span><strong class="cifra" data-r="iva">{eur(r.iva)}</strong></li>
+        {actual.iva !== otro && <li><span>Total si el IVA fuera del {pct(otro)}</span><strong class="cifra" data-r="conOtro">{eur(r.conOtro)}</strong></li>}
+      </ul>
+    </div>
+    <p id="iva-aviso" class="aviso" role="status" hidden>Escribe un importe de 0 a 10.000 €.</p>
+    <p class="nota">
+      Pon el total de un recibo con IVA al {pct(actual.iva)}. Lo que viene escrito es un ejemplo.
+      {actual.iva !== otro && <> La última línea solo cambia el IVA; cuando se rebajó en 2026, también bajó el impuesto eléctrico.</>}
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section class="explicacion">
+    <h2>Qué pasa en enero de 2027</h2>
+    <p>
+      Sigue el tipo general. El Gobierno aprobó para noviembre y diciembre de 2026 una rebaja al {pct(otro)} con una condición: que el precio de la electricidad
+      hubiera subido más de un {pct(s.umbralIpc)} en un año. Subió un {pct(s.ipcSeptiembre)} en septiembre y un {pct(s.ipcOctubre)} en octubre, así que no se activó.
+      El <a href={e27.url} rel="nofollow">{e27.norma}</a> prorroga medidas hasta el 31 de enero de 2027, entre ellas el <a href="/guias/bono-social/">descuento extraordinario del bono social</a>, pero no toca el IVA de la luz.
+    </p>
+    <h2>Cómo ha cambiado desde 2021</h2>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">Periodo</th><th scope="col" class="num">IVA</th><th scope="col" class="num">Imp. eléctrico</th></tr></thead>
+    <tbody>
+      {[...datos.tramos].reverse().map((t) => (
+        <tr class:list={{ ahora: t === actual }}>
+          <td>{t.hasta ? `${fechaCorta(t.desde)} a ${fechaCorta(t.hasta)}` : `Desde el ${fechaCorta(t.desde)}`}</td>
+          <td class="num cifra">{pct(t.iva)}</td>
+          <td class="num cifra">{pct(t.electrico)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <section class="explicacion">
+    <p class="nota">
+      Las rebajas del IVA eran para contratos de {kwMax} kW o menos y para vulnerables severos con bono social. Hasta 2024, los primeros solo la tenían si el mercado mayorista
+      había superado los {c24.umbralEurMWh} €/MWh de media el mes anterior al final de la factura. Por eso volvió al {pct(21)} entre marzo y junio de 2024: esas fechas las tomamos de <a href={c24.url} rel="nofollow">Roams</a> y no las hemos cotejado con la serie oficial.
+    </p>
+
+    <h2>Sobre qué se calcula</h2>
+    <ol>
+      <li>Se suman la potencia, la energía y la financiación del bono social.</li>
+      <li>A eso se le añade el impuesto eléctrico.</li>
+      <li>Se suman el alquiler del contador y, si los tienes, los servicios añadidos.</li>
+      <li>El IVA se aplica a todo lo anterior.</li>
+    </ol>
+    <p>Puedes verlo línea a línea con tus datos en la <a href="/calculadoras/factura-luz/">calculadora de la factura</a>.</p>
+    <p>
+      Los precios por horas que publica Red Eléctrica van <strong>sin IVA ni impuesto eléctrico</strong>. Tenlo en cuenta al comparar <a href="/">el precio de hoy</a> con una oferta, y pregunta siempre si el precio que te dan lleva impuestos.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Tipo general y base: <a href={datos.url} rel="nofollow">Ley 37/1992</a>, artículos 78 y 90. Impuesto eléctrico: <a href="https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a99" rel="nofollow">Ley 38/1992, artículo 99</a>.
+      Rebajas:{' '}
+      {[...new Map(datos.tramos.filter((t) => t.norma.startsWith('Real')).map((t) => [t.url, t.norma])).entries()].map(([url, norma], i) => <>{i > 0 && ', '}<a href={url} rel="nofollow">{norma}</a></>)}.
+      Condición de noviembre y diciembre: <a href={s.url} rel="nofollow">{s.norma}</a>. IPC de la electricidad: datos del INE según <a href={s.urlIpc} rel="nofollow">Guía Fiscal</a>; no hemos podido consultarlos en el INE.
+      Canarias: <a href={canarias.igic.url} rel="nofollow">{canarias.igic.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+  </section>
+
+  <script type="application/json" id="datos-iva" set:html={JSON.stringify({ tipo: actual.iva, otro })} />
+  <script>
+    import { desglosarIva } from '../../../lib/impuestos.mjs';
+    const { tipo, otro } = JSON.parse(document.getElementById('datos-iva')!.textContent!);
+    const form = document.getElementById('calc-iva') as HTMLFormElement;
+    const salida = document.getElementById('iva-resultado')!;
+    const aviso = document.getElementById('iva-aviso')!;
+    const campo = form.elements.namedItem('total') as HTMLInputElement;
+    function calcular() {
+      const mal = campo.value === '' || !campo.validity.valid;
+      aviso.hidden = !mal;
+      salida.hidden = mal;
+      if (mal) return;
+      const r: Record<string, number> = desglosarIva(Number(campo.value), tipo, otro);
+      salida.querySelectorAll<HTMLElement>('[data-r]').forEach((e) => {
+        e.textContent = r[e.dataset.r!].toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+      });
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

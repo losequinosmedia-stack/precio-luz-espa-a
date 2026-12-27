@@ -1,0 +1,14 @@
+---
+// Preguntas frecuentes visibles. El mismo texto alimenta el FAQPage del JSON-LD (ver lib/seo.mjs).
+interface Props { preguntas: { p: string; r: string }[] }
+const { preguntas } = Astro.props;
+---
+<section class="explicacion preguntas" aria-labelledby="preguntas-titulo">
+  <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
+  {preguntas.map((q) => (
+    <details>
+      <summary>{q.p}</summary>
+      <p>{q.r}</p>
+    </details>
+  ))}
+</section>
