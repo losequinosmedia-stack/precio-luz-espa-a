@@ -17,10 +17,12 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
 - `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `coche.mjs`, `gas.mjs`, `seo.mjs`.
+- `src/secciones.mjs`: lista única de páginas. Alimenta el pie, las migas, los índices `/calculadoras/`, `/guias/` y `/gas/` y el sitemap. Toda página nueva se añade aquí.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
 - `scripts/probar.mjs`: corre antes del build; prueba los cálculos y valida fuente, enlace y fecha de cada JSON.
-- `scripts/verificar-seo.mjs`: corre después del build; título, description, canonical, un h1, enlaces internos, JSON-LD, noindex, emojis, afiliados.
+- `scripts/verificar-seo.mjs`: corre después del build; título, description, canonical igual al sitemap, un h1, enlaces y anclas internos, páginas sin enlazar, espacios perdidos junto a enlaces, migas, JSON-LD, alt, noindex, emojis, afiliados, página de error y robots.txt.
+- `public/compartir.png`: imagen al compartir (1200 × 630), sin precios. Rehacer si cambia el nombre del sitio.
 - `.github/workflows/actualizar-precios.yml`: baja precios cada noche, los guarda y pide reconstrucción tras la medianoche.
 
 ## Datos que se actualizan a mano
@@ -30,6 +32,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - `factura-luz.json`: cada enero, peajes (CNMC), cargos y bono social (órdenes TED) y el campo `vigencia`; IVA e impuesto eléctrico si cambia la norma. Pasada la vigencia, el comparador avisa solo.
 - `periodos-2td.json`: cada otoño, festivos nacionales de fecha fija del año siguiente (calendario laboral del BOE).
 - `canarias.json`: tipo del IGIC de la luz, cada enero.
+- `cnmc-consumidores.json`: cuando la CNMC publique nuevos informes de cambios de compañía (cada trimestre), consentimiento y reclamaciones (cada año).
 - `pvpc-condiciones.json`: cada enero, los pesos de la fórmula y la lista de comercializadoras de referencia.
 
 ## Comandos

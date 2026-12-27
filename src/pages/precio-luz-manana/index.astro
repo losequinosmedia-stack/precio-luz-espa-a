@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PanelDia from '../../components/PanelDia.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import { grafo, faqPage } from '../../lib/seo.mjs';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
 import { diaReferencia } from '../../lib/datos.mjs';
 import { fechaMadrid, fechaLarga, sumarDias } from '../../lib/fechas.mjs';
@@ -22,15 +24,20 @@ const titulo = publicado
 const descripcion = publicado
   ? `Precio de la luz (PVPC) para mañana, ${fechaLarga(publicado.fecha)}: media ${formatoKwh(r.media)} €/kWh, hora más barata ${franjaTexto(r.min.hora)} y más cara ${franjaTexto(r.max.hora)}.`
   : `El precio de la luz (PVPC) de mañana, ${fechaLarga(fechaManana)}, se publica hacia las 20:45 hora peninsular. Mientras tanto, consulta el de hoy.`;
-const jsonLd = publicado ? {
-  '@context': 'https://schema.org',
+const preguntas = [
+  { p: '¿A qué hora sale el precio de la luz de mañana?', r: 'Red Eléctrica lo publica hacia las 20:45, hora peninsular. Nosotros lo descargamos después y actualizamos esta página.' },
+  { p: '¿Se publica también en fin de semana?', r: 'Sí. Hay precio nuevo todos los días, también los sábados, los domingos y los festivos.' },
+  { p: '¿Se puede saber el precio de pasado mañana?', r: 'No. El mercado diario fija los precios de un día para el siguiente. Lo que veas más allá son previsiones, y aquí no las publicamos.' },
+  { p: '¿Me sirve si vivo en Canarias?', r: 'Sí, el precio sin impuestos es el mismo, pero cada hora se cuenta con el reloj canario.' },
+];
+const jsonLd = grafo(...(publicado ? [{
   '@type': 'Dataset',
   name: `Precio PVPC por horas del ${publicado.fecha}`,
   description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, por horas, en euros por kWh.',
   temporalCoverage: publicado.fecha,
   isBasedOn: publicado.url,
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
-} : undefined;
+}] : []), faqPage(preguntas));
 const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 const horaDe = (iso) => iso.slice(11, 16);
 ---
@@ -102,6 +109,8 @@ const horaDe = (iso) => iso.slice(11, 16);
       </p>
     )}
   </section>
+
+  <Preguntas preguntas={preguntas} />
 
   <EspacioAnuncio nombre="bloque 2" formato="Horizontal adaptable al final del contenido." alto="100px" />
 </Base>

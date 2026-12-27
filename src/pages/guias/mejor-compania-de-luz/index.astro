@@ -7,6 +7,7 @@ import datos from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
 import cond from '../../../data/pvpc-condiciones.json';
 import c from '../../../data/cambio-comercializador.json';
+import cnmc from '../../../data/cnmc-consumidores.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
 import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
 import { formatoKwh } from '../../../lib/precios.mjs';
@@ -107,6 +108,15 @@ const jsonLd = grafo(faqPage(preguntas));
       <li>Compáralas con el PVPC en <a href="/calculadoras/comparador-tarifas-luz/">nuestro comparador</a>, incluidos los servicios añadidos.</li>
       <li>Pide a cada compañía el documento resumen del contrato y repasa las siete preguntas.</li>
     </ol>
+  </section>
+
+  <section class="explicacion">
+    <h2>Si algo sale mal, no te quedes en la primera respuesta</h2>
+    <p>
+      En {cnmc.reclamaciones.anio}, {cnmc.reclamaciones.clientesElectricidad.toLocaleString('es-ES')} clientes reclamaron a su compañía de electricidad y el {cnmc.reclamaciones.pctFavorableCompania} % consiguió una respuesta favorable.
+      Entre quienes acudieron después a una Junta Arbitral de Consumo por luz o gas, fueron casi el {cnmc.reclamaciones.pctFavorableJunta} %. Es gratuito, y la compañía tiene que decirte a qué entidad está adherida.
+    </p>
+    <p class="nota">Datos de la <a href={cnmc.reclamaciones.url} rel="nofollow">CNMC, informe {cnmc.reclamaciones.informe}</a>, consultados el {fechaCorta(cnmc.revisado)}. La nota no los separa por compañía.</p>
   </section>
 
   <EspacioAfiliado titulo="tarifas del mercado libre" detalle="Enlace al alta de compañías con programa aprobado, señalado como afiliado y separado de la guía." programa="Octopus Energy (Tradedoubler) y otros, pendientes de alta" />

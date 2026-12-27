@@ -2,44 +2,42 @@
 import '../styles/global.css';
 import { SITIO, LANZADO } from '../config.mjs';
 import Marca from '../components/Marca.astro';
+import { SECCIONES, PAGINAS, migas } from '../secciones.mjs';
 
 interface Props {
   titulo: string;
   descripcion: string;
   jsonLd?: object;
+  /** Páginas que nunca se indexan, como la de error. */
+  noindex?: boolean;
 }
-const { titulo, descripcion, jsonLd } = Astro.props;
+const { titulo, descripcion, jsonLd, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imagen = new URL('/compartir.png', Astro.site).href;
 const menu = [
   { href: '/', texto: 'Hoy' },
   { href: '/precio-luz-manana/', texto: 'Mañana' },
   { href: '/precio-luz-por-horas/', texto: 'Por horas' },
   { href: '/precio-kwh-hoy/', texto: 'kWh hoy' },
   { href: '/pvpc/', texto: 'PVPC' },
-  { href: '/calculadoras/comparador-tarifas-luz/', texto: 'Comparador' },
-  { href: '/guias/bono-social/', texto: 'Bono social' },
-  { href: '/gas/bombona-butano/', texto: 'Butano' },
-];
-const mas = [
-  { href: '/horas-mas-baratas-luz/', texto: 'Horas más baratas' },
-  { href: '/calculadoras/factura-luz/', texto: 'Calculadora de factura' },
-  { href: '/calculadoras/potencia-contratada/', texto: 'Potencia contratada' },
-  { href: '/guias/tarifa-2-0td/', texto: 'Tarifa 2.0TD' },
-  { href: '/guias/iva-luz/', texto: 'IVA de la luz' },
-  { href: '/calculadoras/cargar-coche-electrico/', texto: 'Coche eléctrico' },
-  { href: '/calculadoras/consumo-aire-acondicionado/', texto: 'Aire acondicionado' },
-  { href: '/calculadoras/consumo-electrodomesticos/', texto: 'Electrodomésticos' },
-  { href: '/guias/mejor-compania-de-luz/', texto: 'Mejor compañía de luz' },
-  { href: '/guias/cambiar-de-compania-de-luz/', texto: 'Cambiar de compañía' },
-  { href: '/precio-luz-canarias/', texto: 'Canarias' },
-  { href: '/gas/tarifa-tur-gas/', texto: 'TUR de gas' },
+  ...Object.values(SECCIONES),
 ];
 const pie = [
-  { href: '/como-trabajamos/', texto: 'Cómo trabajamos' },
-  { href: '/aviso-afiliados/', texto: 'Afiliados y publicidad' },
-  { href: '/privacidad/', texto: 'Privacidad' },
-  { href: '/cookies/', texto: 'Cookies' },
-];
+  { nombre: 'Precio de la luz', bloque: 'precio' },
+  { nombre: 'Calculadoras', bloque: 'calculadoras' },
+  { nombre: 'Guías', bloque: 'guias' },
+  { nombre: 'Gas y butano', bloque: 'gas' },
+  { nombre: 'Este sitio', bloque: 'legal' },
+].map((c) => ({ ...c, enlaces: PAGINAS.filter((p) => p.bloque === c.bloque) }));
+const ruta = Astro.url.pathname;
+const camino = migas(ruta);
+const migasJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: camino.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.texto, item: new URL(m.href, Astro.site).href })),
+};
+// Sección activa del menú: la propia página o el índice del que cuelga.
+const actual = (href) => (ruta === href ? 'page' : href !== '/' && ruta.startsWith(href) ? 'true' : undefined);
 ---
 <!doctype html>
 <html lang={SITIO.idioma}>
@@ -49,9 +47,22 @@ const pie = [
     <meta name="theme-color" content="#F5F2E9" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
-    <link rel="canonical" href={canonical} />
-    {!LANZADO && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content={SITIO.nombre} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Precio de la luz por horas, calculadoras y guías" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {(!LANZADO || noindex) && <meta name="robots" content="noindex, nofollow" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {camino.length > 1 && <script type="application/ld+json" set:html={JSON.stringify(migasJsonLd)} />}
   </head>
   <body>
     <header class="sitio">
@@ -59,22 +70,33 @@ const pie = [
         <a class="marca" href="/"><Marca />{SITIO.nombre}</a>
         <nav class="principal" aria-label="Principal">
           {menu.map((m) => (
-            <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.texto}</a>
+            <a href={m.href} aria-current={actual(m.href)}>{m.texto}</a>
           ))}
         </nav>
       </div>
     </header>
     <main class="contenedor">
+      {camino.length > 1 && (
+        <nav class="migas" aria-label="Estás en">
+          <ol>
+            {camino.map((m, i) => (
+              <li>{i < camino.length - 1 ? <a href={m.href}>{m.texto}</a> : <span aria-current="page">{m.texto}</span>}</li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <slot />
     </main>
     <footer class="sitio">
       <div class="contenedor">
         <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
-        <nav class="legal" aria-label="Más páginas">
-          {mas.map((m) => <a href={m.href} aria-current={Astro.url.pathname === m.href ? 'page' : undefined}>{m.texto}</a>)}
-        </nav>
-        <nav class="legal" aria-label="Información del sitio">
-          {pie.map((m) => <a href={m.href}>{m.texto}</a>)}
+        <nav class="mapa" aria-label="Todas las páginas">
+          {pie.map((c) => (
+            <div>
+              <p class="mapa-titulo">{c.nombre}</p>
+              <ul>{c.enlaces.map((e) => <li><a href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>{e.texto}</a></li>)}</ul>
+            </div>
+          ))}
         </nav>
       </div>
     </footer>

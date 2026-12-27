@@ -64,7 +64,7 @@ const { tieneManana } = Astro.props;
     if (!mejor || !peor) { salida.innerHTML = '<p class="nota">No cabe en el día.</p>'; return; }
     const filas: string[] = [];
     const ahora = horaMadrid();
-    if (form.dia.value === 'hoy' && dia.fecha === ahora.fecha) {
+    if (dia.fecha === ahora.fecha) {
       const i = dia.filas.findIndex((f: any) => f.h === ahora.hora);
       const c = i >= 0 ? costeDesde(precios, i, potencia, horas) : null;
       if (c !== null) filas.push(`<li><span>Si empiezas ahora (${hora(ahora.hora)})</span><strong class="cifra">${euros(c)}</strong></li>`);

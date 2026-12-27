@@ -4,6 +4,7 @@ import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
 import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
 import c from '../../../data/cambio-comercializador.json';
+import cnmc from '../../../data/cnmc-consumidores.json';
 import { fechaCorta } from '../../../lib/fechas.mjs';
 import { topePenalizacion } from '../../../lib/contrato.mjs';
 import { grafo, faqPage } from '../../../lib/seo.mjs';
@@ -18,7 +19,7 @@ const titulo = 'Cambiar de compañía de luz: pasos, plazos y coste';
 const descripcion = `Cómo cambiar de compañía de luz en 2026: qué necesitas, cuánto tarda, cuándo te pueden cobrar por irte y qué hacer si te cambian sin permiso.`;
 const preguntas = [
   { p: '¿Cuánto cuesta cambiar de compañía de luz?', r: `El cambio es gratis para los hogares con peaje 2.0TD. Solo pueden cobrarte por irte si tu contrato es a precio fijo y aún no ha pasado la primera prórroga anual, y con un tope del ${c.penalizacionMaxPct} % de la energía que quedara por suministrar.` },
-  { p: '¿Cuánto tarda?', r: `Como máximo ${c.diasHabilesCambio} días hábiles desde que firmas el contrato nuevo, o ${plazoLargo} si hace falta una actuación compleja en la instalación. También puedes pedir una fecha concreta.` },
+  { p: '¿Cuánto tarda?', r: `Como máximo ${c.diasHabilesCambio} días hábiles desde que firmas el contrato nuevo, o ${plazoLargo} si hace falta una actuación compleja en la instalación. También puedes pedir una fecha concreta. De media son ${cnmc.cambios.diasMedios} días, según el informe de la CNMC con datos hasta ${cnmc.cambios.datosHasta}.` },
   { p: '¿Tengo que avisar a mi compañía actual?', r: 'No hace falta que des de baja la luz. El cambio empieza cuando firmas con la nueva, y es ella la que lo solicita a la distribuidora. La distribuidora se lo comunica a la antigua y a ti.' },
   { p: '¿Puedo volver al PVPC?', r: 'Sí, si tienes derecho a él: particulares y microempresas con 10 kW o menos. El paso tampoco tiene coste, salvo la penalización de un contrato a precio fijo que no haya cumplido el primer año.' },
   { p: '¿Pierdo el bono social?', r: 'Sí, si pasas al mercado libre. La nueva compañía tiene que avisarte antes de firmar y darte una estimación de lo que pagarás de más o de menos al año.' },
@@ -92,6 +93,9 @@ const jsonLd = grafo(faqPage(preguntas));
     </p>
 
     <h2>Si te han cambiado sin tu permiso</h2>
+    <p>
+      La CNMC revisó {cnmc.consentimiento.muestra.toLocaleString('es-ES', { useGrouping: 'always' })} cambios de luz y gas hechos {cnmc.consentimiento.periodo}: en el {cnmc.consentimiento.pctConCarencias.toLocaleString('es-ES')} % faltaba documentación o no se pudo acreditar que el cliente hubiera aceptado (<a href={cnmc.consentimiento.url} rel="nofollow">informe {cnmc.consentimiento.informe}</a>). Si te pasa a ti:
+    </p>
     <ol>
       <li>Reclama por escrito a la compañía que aparece ahora y pide la prueba de tu consentimiento. Está obligada a guardarla cinco años.</li>
       <li>Exige volver a tu contrato anterior. La norma obliga a devolverte a él, con los gastos del cambio a cargo de la compañía que lo hizo mal.</li>
@@ -108,7 +112,7 @@ const jsonLd = grafo(faqPage(preguntas));
     <h2>Fuentes</h2>
     <p class="nota">
       Plazos, coste, penalización y reclamaciones: <a href={c.url} rel="nofollow">Reglamento general de suministro, {c.norma}</a>, artículos 6, 13, 18, 19, 28, 32, 51 y 55 a 58, y
-      {' '}<a href={c.derechos.url} rel="nofollow">{c.derechos.norma}</a>. Derecho a echarse atrás: <a href={c.desistimiento.url} rel="nofollow">{c.desistimiento.norma}</a>. Revisado el {fechaCorta(c.revisado)}.
+      {' '}<a href={c.derechos.url} rel="nofollow">{c.derechos.norma}</a>. Derecho a echarse atrás: <a href={c.desistimiento.url} rel="nofollow">{c.desistimiento.norma}</a>. Tiempo medio: <a href={cnmc.cambios.url} rel="nofollow">CNMC, informe {cnmc.cambios.informe}</a>. Revisado el {fechaCorta(c.revisado)}; los datos de la CNMC, el {fechaCorta(cnmc.revisado)}.
     </p>
     <p>¿Aún no sabes con quién irte? Lee <a href="/guias/mejor-compania-de-luz/">cómo elegir la mejor compañía de luz para tu casa</a>.</p>
   </section>

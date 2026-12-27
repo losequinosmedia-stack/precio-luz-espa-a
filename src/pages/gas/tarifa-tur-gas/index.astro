@@ -136,10 +136,10 @@ const jsonLd = grafo({
 
   <section class="explicacion">
     <h2>Dónde se contrata</h2>
-    <p>Solo en las comercializadoras de último recurso. Estas son las que figuran en la guía de la CNMC del {fechaSinDia(cur.fecha)}, la última que hemos encontrado:</p>
+    <p>Solo en las comercializadoras de último recurso. Estas son las {cur.nombres.length} que enumera la CNMC, consultada el {fechaCorta(cur.revisado)}:</p>
     <ul>{cur.nombres.map((n) => <li>{n}</li>)}</ul>
     <p>
-      Fíjate en el nombre completo: varias pertenecen a grupos que también venden gas a precio libre con una marca parecida. Los teléfonos están en <a href={cur.url} rel="nofollow">la guía de la CNMC</a>.
+      Fíjate en el nombre completo: varias pertenecen a grupos que también venden gas a precio libre con una marca parecida. La web de cada una está en <a href={cur.url} rel="nofollow">la guía para consumidores de gas de la CNMC</a>, dentro de sus preguntas frecuentes.
     </p>
   </section>
 
