@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PanelDia from '../../components/PanelDia.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import { grafo, faqPage } from '../../lib/seo.mjs';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
 import { diaReferencia } from '../../lib/datos.mjs';
 import { fechaMadrid, fechaLarga } from '../../lib/fechas.mjs';
@@ -23,15 +25,20 @@ const lista = (hs) => hs.map((h) => `${h.hora}:00`).join(', ').replace(/, ([^,]*
 
 const titulo = `Precio de la luz por horas hoy, ${sinFecha(dia.fecha)}`;
 const descripcion = `Precio de la luz (PVPC) hora a hora del ${fechaLarga(dia.fecha)}${manana ? ' y de mañana' : ''}, y la media de cada hora en los últimos ${ventana.length} días.`;
-const jsonLd = {
-  '@context': 'https://schema.org',
+const preguntas = [
+  { p: '¿Qué horas suelen ser más baratas?', r: `En los últimos ${ventana.length} días, las de menor precio medio han sido las ${lista(baratas)}, y las más caras, las ${lista(caras)}. Cambia con la estación, el viento y el sol, así que mira siempre el precio del día.` },
+  { p: '¿Las horas son peninsulares?', r: 'Sí, y valen también para Baleares. En Canarias los mismos precios se aplican con el reloj canario; tienen su propia página.' },
+  { p: '¿Qué significan barata, media y cara?', r: 'Son los tres tercios del día: ordenamos las horas por precio y las repartimos. Una hora barata lo es frente a las demás de ese día, no frente a otros días.' },
+  { p: '¿Puedo usar estos precios con una tarifa de tres periodos?', r: 'No. Si tu contrato tiene un precio para punta, otro para llano y otro para valle, dentro de cada periodo pagas siempre lo mismo. Guíate por los horarios de tu contrato.' },
+];
+const jsonLd = grafo({
   '@type': 'Dataset',
   name: `Precio PVPC por horas del ${dia.fecha} y media horaria de ${ventana.length} días`,
   description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, por horas, en euros por kWh.',
   temporalCoverage: `${ventana[0].fecha}/${(manana ?? dia).fecha}`,
   isBasedOn: dia.url,
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
-};
+}, faqPage(preguntas));
 const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 ---
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
@@ -99,6 +106,8 @@ const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
       Revisado por este sitio el {fechaDe(dia.revisado)}. La media por horas la calcula este sitio con los datos diarios de Red Eléctrica.
     </p>
   </section>
+
+  <Preguntas preguntas={preguntas} />
 
   <EspacioAnuncio nombre="bloque 3" formato="Horizontal adaptable al final del contenido." alto="100px" />
 </Base>

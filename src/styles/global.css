@@ -31,10 +31,14 @@ header.sitio .contenedor { display: flex; flex-wrap: wrap; align-items: center; 
 .marca svg { width: 1.5rem; height: 1.5rem; }
 nav.principal { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 nav.principal a { color: var(--tinta); text-decoration: none; font-size: .95rem; padding: .25rem 0; border-bottom: 2px solid transparent; }
-nav.principal a[aria-current="page"] { border-color: var(--kwh); }
-footer.sitio nav.legal { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
-footer.sitio nav.legal + nav.legal { margin-top: .75rem; }
-footer.sitio nav.legal a { color: inherit; }
+nav.principal a[aria-current] { border-color: var(--kwh); }
+nav.migas ol { display: flex; flex-wrap: wrap; gap: .1rem .5rem; list-style: none; margin: 1rem 0 0; padding: 0; font-size: .9rem; color: var(--tinta-suave); }
+nav.migas li + li::before { content: '/'; margin-right: .5rem; color: var(--tinta-suave); }
+nav.migas + h1 { margin-top: .6rem; }
+nav.mapa { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1.25rem 1rem; margin-top: 1.25rem; }
+nav.mapa ul { list-style: none; margin: 0; padding: 0; }
+nav.mapa a { display: inline-block; padding: .2rem 0; color: inherit; }
+.mapa-titulo { margin: 0 0 .2rem; font-weight: 700; color: var(--tinta); }
 footer.sitio { border-top: 1px solid var(--linea); margin-top: 3rem; padding: 1.5rem 0 2rem; font-size: .9rem; color: var(--tinta-suave); }
 
 h1 { font-size: clamp(1.4rem, 4.5vw, 1.9rem); line-height: 1.2; margin: 1.5rem 0 1rem; text-wrap: balance; }
@@ -140,3 +144,11 @@ table.horas td.num, table.horas th.num { text-align: right; white-space: nowrap;
 .calc-form .casillas input { width: 1.15rem; min-height: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; }
 .calc-form { align-items: end; }
 .calc-form label[hidden] { display: none; }
+
+/* Índices de sección */
+.indice { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+.indice li { padding: .8rem 0; border-bottom: 1px solid var(--linea); }
+.indice a { font-weight: 700; font-size: 1.1rem; }
+.indice p { margin: .15rem 0 0; }
+table.horas tbody th { border-bottom: 1px solid var(--linea); font-size: .95rem; }
+table.horas td.ajusta { white-space: normal; }

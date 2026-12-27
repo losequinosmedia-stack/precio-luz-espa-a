@@ -1,6 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import { grafo, faqPage } from '../../lib/seo.mjs';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import luz from '../../data/factura-luz.json';
+import { conImpuestosLuz } from '../../lib/factura.mjs';
 import { diaReferencia } from '../../lib/datos.mjs';
 import { fechaMadrid, fechaLarga } from '../../lib/fechas.mjs';
 import { prepararHoras, resumenDia, formatoKwh, franjaTexto, costeUso } from '../../lib/precios.mjs';
@@ -26,15 +30,20 @@ const ejemplos = [
 
 const titulo = `Precio del kWh hoy, ${sinFecha(dia.fecha)}`;
 const descripcion = `El kWh de luz del PVPC cuesta hoy de media ${formatoKwh(r.media)} €: ${formatoKwh(r.min.eurKwh)} € en la hora más barata y ${formatoKwh(r.max.eurKwh)} € en la más cara.`;
-const jsonLd = {
-  '@context': 'https://schema.org',
+const preguntas = [
+  { p: '¿Cuánto cuesta el kWh con impuestos?', r: `El precio medio ${esHoy ? 'de hoy' : 'del último día publicado'}, ${formatoKwh(r.media)} €, se queda en ${formatoKwh(conImpuestosLuz(r.media, luz))} € con el impuesto eléctrico y el IVA del ${luz.iva.tipo} % de la península y Baleares. La potencia se paga aparte.` },
+  { p: '¿Es lo mismo kW que kWh?', r: 'No. El kW mide potencia: lo que puedes usar a la vez y lo que tienes contratado. El kWh mide energía: lo que gastas con el paso del tiempo. En la factura pagas las dos cosas por separado.' },
+  { p: '¿Por qué mi factura tiene otro precio por kWh?', r: 'Con el PVPC cada kWh se cobra al precio de la hora en que lo gastas, así que tu media depende de tus horarios y de los días de la factura. En el mercado libre, el precio es el de tu contrato.' },
+  { p: '¿Cómo sé si el kWh de una oferta es bueno?', r: 'Compáralo con el PVPC de varias semanas, no con el de un día, y mira también lo que cobra por la potencia. El comparador de este sitio lo hace con los últimos 30 días y los kWh de tu factura.' },
+];
+const jsonLd = grafo({
   '@type': 'Dataset',
   name: `Precio del kWh del PVPC del ${dia.fecha}`,
   description: 'Término de facturación de energía activa del PVPC 2.0TD en la península, en euros por kWh.',
   temporalCoverage: dia.fecha,
   isBasedOn: dia.url,
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
-};
+}, faqPage(preguntas));
 const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh) })) };
 ---
@@ -119,6 +128,8 @@ const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p
       Componentes del término de energía: <a href="https://www.esios.ree.es/es/pvpc" rel="nofollow">ESIOS, Red Eléctrica</a>, consultado el 20/12/2026.
     </p>
   </section>
+
+  <Preguntas preguntas={preguntas} />
 
   <EspacioAnuncio nombre="bloque 2" formato="Horizontal adaptable al final del contenido." alto="100px" />
 

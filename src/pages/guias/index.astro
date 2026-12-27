@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import { PAGINAS } from '../../secciones.mjs';
+import { listaDePaginas } from '../../lib/indices.mjs';
+
+const paginas = PAGINAS.filter((p) => p.seccion === 'guias');
+const titulo = 'Guías de la luz: bono social, tarifas e impuestos';
+const descripcion = 'Guías para entender lo que pagas de luz: bono social, horarios de la tarifa 2.0TD, IVA, cómo elegir compañía y cómo cambiarte sin sorpresas.';
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={listaDePaginas('Guías de la luz', paginas, Astro.site)}>
+  <h1>Guías de la luz</h1>
+  <p>Busca tu duda. Cada guía empieza por la respuesta y enlaza la norma o la fuente oficial de la que sale.</p>
+
+  <ul class="indice">
+    {paginas.map((p) => (
+      <li>
+        <p>{p.pregunta}</p>
+        <a href={p.href}>{p.texto}</a>
+        <p class="nota">{p.resumen}</p>
+      </li>
+    ))}
+  </ul>
+
+  <section class="explicacion">
+    <h2>Antes de leer: mira qué contrato tienes</h2>
+    <p>
+      Casi todo depende de eso. Si tu factura dice PVPC, pagas la tarifa regulada: el precio cambia cada hora y puedes tener bono social.
+      Si no, estás en el mercado libre y manda lo que firmaste. Lo explicamos en <a href="/pvpc/">qué es el PVPC</a>.
+    </p>
+    <p>¿Prefieres hacer números? Tienes todas <a href="/calculadoras/">las calculadoras</a> juntas.</p>
+  </section>
+</Base>

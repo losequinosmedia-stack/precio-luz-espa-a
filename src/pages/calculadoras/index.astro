@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import { PAGINAS } from '../../secciones.mjs';
+import { listaDePaginas } from '../../lib/indices.mjs';
+
+const paginas = PAGINAS.filter((p) => p.seccion === 'calculadoras');
+const grupos = [
+  { id: 'recibo', titulo: 'Para entender y bajar tu recibo' },
+  { id: 'aparatos', titulo: 'Para saber lo que gasta cada cosa' },
+].map((g) => ({ ...g, paginas: paginas.filter((p) => p.grupo === g.id) }));
+const titulo = 'Calculadoras de luz: factura, tarifas y consumo';
+const descripcion = 'Calcula tu factura de la luz, compara una oferta con el PVPC, ajusta la potencia y mira lo que gastan tus aparatos o la carga del coche eléctrico.';
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={listaDePaginas('Calculadoras de luz', paginas, Astro.site)}>
+  <h1>Calculadoras de luz</h1>
+  <p>Trabajan con los precios del PVPC, la tarifa regulada, y lo que escribes no sale de tu navegador. Ten a mano una factura o la etiqueta del aparato.</p>
+
+  {grupos.map((g) => (
+    <section aria-labelledby={`grupo-${g.id}`}>
+      <h2 id={`grupo-${g.id}`}>{g.titulo}</h2>
+      <ul class="indice">
+        {g.paginas.map((p) => (
+          <li>
+            <a href={p.href}>{p.texto}</a>
+            <p>{p.resumen}</p>
+            <p class="nota">Necesitas: {p.necesitas.charAt(0).toLowerCase() + p.necesitas.slice(1)}.</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section class="explicacion">
+    <h2>Por cuál empezar</h2>
+    <p>
+      Si solo quieres pagar menos, empieza por <a href="/calculadoras/factura-luz/">la factura</a>: te dice si ahorras más bajando la potencia, moviendo consumo de hora o gastando menos.
+      Si te han hecho una oferta, ve directamente al <a href="/calculadoras/comparador-tarifas-luz/">comparador</a>.
+    </p>
+    <p>
+      Para saber a qué hora poner un aparato hoy, usa la calculadora de <a href="/">la portada</a>, que trabaja con los precios de cada hora. El gas tiene la suya en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>, y el descuento por renta, en <a href="/guias/bono-social/">el bono social</a>.
+    </p>
+    <p class="nota">Los resultados son orientativos. En cada página explicamos la fórmula, qué no incluye y de dónde sale cada dato.</p>
+  </section>
+</Base>
