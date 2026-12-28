@@ -9,7 +9,7 @@ import {
 } from '../src/lib/precios.mjs';
 import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
 import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
-import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros } from '../src/lib/factura.mjs';
+import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros, cambioRegulado } from '../src/lib/factura.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
 import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
@@ -353,6 +353,30 @@ async function jsonsDe(dir) {
   }
   return salida;
 }
+prueba('cambioRegulado suma un año de potencia y energía y separa peajes de cargos', () => {
+  const cero = { potencia: { punta: 0, valle: 0 }, energia: { punta: 0, llano: 0, valle: 0 } };
+  const antes = { peajes: { potencia: { punta: 20, valle: 1 }, energia: { punta: 0.03, llano: 0.02, valle: 0.01 } }, cargos: { potencia: { punta: 4, valle: 0 }, energia: { punta: 0.06, llano: 0.01, valle: 0 } } };
+  const uso = { kw: { punta: 4, valle: 5 }, kwhMes: { punta: 100, llano: 50, valle: 10 } };
+  const sinImp = { impuestoElectrico: { tipo: 0 }, iva: { tipo: 0 } };
+  // Peajes: 4*20 + 5*1 + 12*(3 + 1 + 0,1) = 134,2. Cargos: 4*4 + 12*(6 + 0,5) = 94.
+  assert.deepEqual(cambioRegulado(uso, antes, { peajes: cero, cargos: cero }, sinImp), { peajes: -134.2, cargos: -94, total: -228.2 });
+  assert.equal(cambioRegulado(uso, antes, antes, sinImp).total, 0);
+  assert.equal(cambioRegulado(uso, antes, { peajes: cero, cargos: cero }, { impuestoElectrico: { tipo: 0 }, iva: { tipo: 10 } }).total, -251.02);
+  assert.throws(() => cambioRegulado({ ...uso, kw: { punta: -1, valle: 0 } }, antes, antes, sinImp));
+});
+// Las cifras de partida y las de 2027 tienen que coincidir con las de factura-luz.json en el año que esta tenga cargado.
+const leerDato = async (n) => JSON.parse(await readFile(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'));
+const [luzDatos, c27Datos] = [await leerDato('factura-luz'), await leerDato('cambios-2027')];
+prueba('cambios-2027.json coincide con los peajes y cargos de factura-luz.json', () => {
+  const anio = Number(luzDatos.vigencia.desde.slice(0, 4));
+  if (anio > 2027) return;
+  if (anio === 2027) assert.equal(c27Datos.estado, 'aprobado', 'factura-luz.json ya es de 2027: pasa cambios-2027.json a aprobado');
+  const x = anio === 2027 ? c27Datos : c27Datos.antes;
+  for (const [n, k] of [['peajes', 'peaje'], ['cargos', 'cargo']]) {
+    for (const p of ['punta', 'valle']) assert.equal(x[n].potencia[p], luzDatos[`${k}Potencia`][p], `${n}, potencia ${p}`);
+    for (const p of ['punta', 'llano', 'valle']) assert.equal(x[n].energia[p], luzDatos[`${k}Energia`][p], `${n}, energía ${p}`);
+  }
+});
 const archivos = await jsonsDe(new URL('../src/data/', import.meta.url).pathname);
 const contenidos = new Map(await Promise.all(archivos.map(async (a) => [a, await readFile(a, 'utf8')])));
 prueba('hay al menos un día de PVPC', () => assert.ok(archivos.some((a) => a.includes('/pvpc/'))));

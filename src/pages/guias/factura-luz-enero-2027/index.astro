@@ -1,0 +1,188 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import c27 from '../../../data/cambios-2027.json';
+import luz from '../../../data/factura-luz.json';
+import ivaLuz from '../../../data/iva-luz.json';
+import bono from '../../../data/bono-social.json';
+import tur from '../../../data/tur-gas.json';
+import butano from '../../../data/butano.json';
+import { fechaMadrid, fechaCorta, fechaSinDia, sumarDias } from '../../../lib/fechas.mjs';
+import { cambioRegulado, PERIODOS } from '../../../lib/factura.mjs';
+import { tramoVigente } from '../../../lib/impuestos.mjs';
+import { precioVigente, siguienteRevision } from '../../../lib/butano.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const pendiente = c27.estado === 'propuesta';
+const enVigor = hoy >= c27.vigorPrevisto;
+const { antes: actual } = c27;
+const nuevo = { peajes: c27.peajes, cargos: c27.cargos };
+const iva = tramoVigente(ivaLuz.tramos, hoy);
+const { extraordinario: ext, ordinario: ord } = bono.descuentos;
+const revButano = siguienteRevision(precioVigente(butano.precios, hoy).desde);
+
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const pct = (v) => `${v.toLocaleString('es-ES', { maximumFractionDigits: 2 })}\u00a0%`;
+const seis = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+const suma = (x, tipo, p) => x.peajes[tipo][p] + x.cargos[tipo][p];
+const variacion = (a, b) => `${((b / a - 1) * 100).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
+const bajaPeajes = pct(Math.abs(c27.peajes.variacionMediaPct));
+const bajaCargos = `${((1 - c27.cargos.energia.punta / actual.cargos.energia.punta) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })}\u00a0%`;
+const mayus = (p) => p[0].toUpperCase() + p.slice(1);
+
+// Ejemplo editable, el mismo de la calculadora de la factura: no representa un consumo medio oficial.
+const ejemplo = { kw: { punta: 4, valle: 4 }, kwhMes: { punta: 70, llano: 60, valle: 120 } };
+const r = cambioRegulado(ejemplo, actual, nuevo, luz);
+const kwhEjemplo = PERIODOS.reduce((s, p) => s + ejemplo.kwhMes[p], 0);
+const ahorro = (v) => (v <= 0 ? `${eur(-v)} menos` : `${eur(v)} más`);
+const cambios = [
+  { que: 'Peajes', estado: pendiente ? 'Propuesta' : 'Aprobado', texto: `Bajan un ${bajaPeajes} de media en los hogares.` },
+  { que: 'Cargos', estado: pendiente ? 'Propuesta' : 'Aprobado', texto: `Bajan un ${bajaCargos}.` },
+  { que: 'IVA e impuesto eléctrico', estado: 'Sin cambios', texto: `Siguen en el ${pct(iva.iva)} y el ${pct(iva.electrico)}.` },
+  { que: 'Bono social', estado: 'Aprobado', texto: `Los descuentos del ${pct(ext.vulnerable)} y el ${pct(ext.severo)} duran hasta el ${fechaSinDia(ext.hasta)}.` },
+  { que: 'Precio de la energía', estado: 'No se fija', texto: 'Con el PVPC cambia cada hora. En el mercado libre, manda tu contrato.' },
+];
+
+const titulo = 'Factura de la luz en enero de 2027: qué cambia y cuánto';
+const descripcion = 'Qué cambia en la factura de la luz en enero de 2027: peajes, cargos, IVA, bono social y gas. Qué está aprobado, qué es propuesta y cuánto notarás.';
+const preguntas = [
+  { p: '¿Sube o baja la luz en enero de 2027?', r: `${pendiente ? 'La parte regulada bajaría un poco si se aprueban las propuestas de la CNMC y del Ministerio' : 'La parte regulada baja un poco'}: ${ahorro(r.total)} al año con ${ejemplo.kw.punta} kW y ${kwhEjemplo} kWh al mes. El precio de la energía, que pesa más en el recibo, depende del mercado y no se puede saber por adelantado.` },
+  { p: '¿Baja el IVA de la luz en enero?', r: `No hay ninguna rebaja aprobada a ${fechaSinDia(ivaLuz.revisado)}. La luz sigue con el ${pct(iva.iva)} de IVA y el ${pct(iva.electrico)} de impuesto eléctrico.` },
+  { p: '¿Se acaba el descuento reforzado del bono social?', r: `No el 31 de diciembre. El ${ext.norma.split(',')[0]} lo mantiene hasta el ${fechaSinDia(ext.hasta)}. Si no se vuelve a prorrogar, después se aplican los descuentos ordinarios: ${pct(ord.vulnerable)} para vulnerables y ${pct(ord.severo)} para vulnerables severos.` },
+  { p: '¿Me bajarán el precio si estoy en el mercado libre?', r: 'Depende de tu contrato. Si factura los peajes y cargos aparte, el cambio pasa a tu recibo. Si tienes un precio cerrado que ya los incluye, mira qué dice sobre los cambios regulados.' },
+  { p: '¿Tengo que hacer algo?', r: 'No. Los peajes y cargos nuevos se aplican solos desde el día en que entren en vigor. Si un recibo incluye días de los dos años, cada parte lleva sus precios.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora del cambio de peajes y cargos de 2027',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Qué cambia en la factura de la luz en enero de 2027</h1>
+  <p>
+    {pendiente ? 'Los peajes y cargos, la parte del recibo que se fija por norma, bajarían un poco.' : 'Los peajes y cargos, la parte del recibo que se fija por norma, bajan un poco.'} El IVA no cambia y el descuento
+    reforzado del bono social sigue hasta el {fechaSinDia(ext.hasta)}. Con {ejemplo.kw.punta} kW y {kwhEjemplo} kWh al mes, la diferencia es de <strong>{ahorro(r.total)} al año</strong>, con impuestos.
+  </p>
+  {pendiente && (
+    <p class="aviso" role="status">
+      {enVigor
+        ? `Los peajes y cargos de 2027 de esta página son los de las propuestas. Todavía no hemos incorporado los definitivos.`
+        : `Los peajes y cargos de 2027 son todavía propuestas. A ${fechaSinDia(c27.revisado)} no los hemos encontrado aprobados en el BOE y pueden cambiar.`}
+    </p>
+  )}
+
+  <table class="horas" style="margin-top:1.25rem">
+    <thead><tr><th scope="col">Concepto</th><th scope="col">Qué pasa</th><th scope="col">Estado</th></tr></thead>
+    <tbody>{cambios.map((x) => <tr><th scope="row">{x.que}</th><td>{x.texto}</td><td>{x.estado}</td></tr>)}</tbody>
+  </table>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Cuánto lo notarás tú</h2>
+    <form id="calc-2027" class="calc-form" novalidate>
+      <label>Potencia punta <span class="campo"><input type="number" name="kwPunta" inputmode="decimal" min="0" max="15" step="any" value={ejemplo.kw.punta} /><span>kW</span></span></label>
+      <label>Potencia valle <span class="campo"><input type="number" name="kwValle" inputmode="decimal" min="0" max="15" step="any" value={ejemplo.kw.valle} /><span>kW</span></span></label>
+      {PERIODOS.map((p) => (
+        <label>{mayus(p)}, al mes <span class="campo"><input type="number" name={p} inputmode="decimal" min="0" max="5000" step="any" value={ejemplo.kwhMes[p]} /><span>kWh</span></span></label>
+      ))}
+    </form>
+    <p id="aviso-2027" class="aviso" role="status" hidden>Completa los cinco datos: de 0 a 15 kW y de 0 a 5.000 kWh.</p>
+    <div id="res-2027" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>Peajes, al año</span><strong class="cifra" data-r="peajes">{ahorro(r.peajes)}</strong></li>
+        <li><span>Cargos, al año</span><strong class="cifra" data-r="cargos">{ahorro(r.cargos)}</strong></li>
+        <li class="mejor"><span>Total al año, con impuestos</span><strong class="cifra" data-r="total">{ahorro(r.total)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">Compara los peajes y cargos de {actual.anio} con los {pendiente ? 'propuestos' : 'aprobados'} para 2027 y supone que gastas lo mismo todos los meses. No incluye el precio de la energía. Impuestos de la península y Baleares. Los datos escritos son un ejemplo.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <h2>Peajes y cargos: de {actual.anio} a 2027</h2>
+  <table class="horas">
+    <thead><tr><th scope="col">Peaje más cargo</th><th scope="col" class="num">{actual.anio}</th><th scope="col" class="num">2027</th><th scope="col" class="num">Cambio</th></tr></thead>
+    <tbody>
+      {PERIODOS.map((p) => (
+        <tr><td>{mayus(p)}, €/kWh</td><td class="num cifra">{seis(suma(actual, 'energia', p))}</td><td class="num cifra">{seis(suma(nuevo, 'energia', p))}</td><td class="num cifra">{variacion(suma(actual, 'energia', p), suma(nuevo, 'energia', p))}</td></tr>
+      ))}
+      {['punta', 'valle'].map((p) => (
+        <tr><td>Potencia {p}, €/kW al año</td><td class="num cifra">{seis(suma(actual, 'potencia', p))}</td><td class="num cifra">{seis(suma(nuevo, 'potencia', p))}</td><td class="num cifra">{variacion(suma(actual, 'potencia', p), suma(nuevo, 'potencia', p))}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="nota">Tarifa 2.0TD, sin impuestos.</p>
+
+  <section class="explicacion">
+    <p>
+      Los peajes pagan las redes y los fija la CNMC. Los cargos pagan otros costes del sistema y los fija el Gobierno. Los pagas con cualquier compañía.
+      Si no sabes qué horas son punta, llano y valle, míralo en <a href="/guias/tarifa-2-0td/">la tarifa 2.0TD</a>.
+    </p>
+
+    <h2>Impuestos: todo sigue igual</h2>
+    <p>
+      No hay ninguna rebaja aprobada para enero. El <a href={ivaLuz.enero2027.url} rel="nofollow">{ivaLuz.enero2027.norma}</a>, que prorroga otras ayudas durante ese mes, no incluye el IVA de la luz ni el impuesto eléctrico.
+      Tienes el historial en <a href="/guias/iva-luz/">el IVA de la luz</a>.
+    </p>
+
+    <h2>Bono social: un mes más de descuento reforzado</h2>
+    <p>
+      Terminaba el 31 de diciembre de 2026 y se ha prorrogado hasta el {fechaSinDia(ext.hasta)}, igual que la garantía de suministro. Desde el {fechaSinDia(sumarDias(ext.hasta, 1))}, si no hay otra prórroga, los descuentos vuelven
+      al {pct(ord.vulnerable)} y al {pct(ord.severo)}. Comprueba en <a href="/guias/bono-social/">la guía del bono social</a> si te corresponde.
+    </p>
+
+    <h2>Si también tienes gas</h2>
+    <ul>
+      <li><strong>Gas natural con TUR.</strong> Se revisa el 1 de enero. El coste del gas que entra en la tarifa puede subir un {tur.limiteMateriaPrima.eneroPct}&nbsp;% como máximo (<a href={tur.limiteMateriaPrima.url} rel="nofollow">{tur.limiteMateriaPrima.norma}</a>). Precios en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>.</li>
+      <li><strong>Bombona de butano.</strong> No cambia el 1 de enero. La siguiente revisión es el {fechaSinDia(revButano)}. Precio en <a href="/gas/bombona-butano/">la bombona de butano</a>.</li>
+    </ul>
+
+    <h2>Lo que no se sabe todavía</h2>
+    <p>
+      Cuánto costará la energía. El PVPC se publica cada tarde para el día siguiente, así que cualquier cifra de la factura de enero es una previsión.
+      Para ver cómo va, mira <a href="/">el precio de hoy</a>, y para calcular un recibo completo, <a href="/calculadoras/factura-luz/">la calculadora de la factura</a>.
+    </p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Peajes de 2027: <a href={c27.peajes.url} rel="nofollow">{c27.peajes.norma}</a>. Cargos de 2027: <a href={c27.cargos.url} rel="nofollow">{c27.cargos.norma}</a>, en <a href={c27.url} rel="nofollow">audiencia pública</a> hasta el {fechaCorta(c27.cargos.alegacionesHasta)}.
+      Peajes de {actual.anio}: <a href={actual.peajes.url} rel="nofollow">{actual.peajes.norma}</a>. Cargos de {actual.anio}: <a href={actual.cargos.url} rel="nofollow">{actual.cargos.norma}</a>.
+      Bono social: <a href={ext.url} rel="nofollow">{ext.norma}</a>. Los porcentajes de los cargos y de la tabla los calculamos nosotros con esos precios. Revisado el {fechaCorta(c27.revisado)}.
+    </p>
+  </section>
+
+  <script type="application/json" id="datos-2027" set:html={JSON.stringify({ actual, nuevo, impuestos: { impuestoElectrico: { tipo: luz.impuestoElectrico.tipo }, iva: { tipo: luz.iva.tipo } } })} />
+  <script>
+    import { cambioRegulado } from '../../../lib/factura.mjs';
+    const { actual, nuevo, impuestos } = JSON.parse(document.getElementById('datos-2027')!.textContent!);
+    const form = document.getElementById('calc-2027') as HTMLFormElement;
+    const salida = document.getElementById('res-2027')!;
+    const aviso = document.getElementById('aviso-2027')!;
+    const campos = ['kwPunta', 'kwValle', 'punta', 'llano', 'valle'].map((n) => form.elements.namedItem(n) as HTMLInputElement);
+    function calcular() {
+      const mal = campos.some((c) => c.value === '' || !c.validity.valid);
+      aviso.hidden = !mal;
+      salida.hidden = mal;
+      if (mal) return;
+      const [kwPunta, kwValle, punta, llano, valle] = campos.map((c) => Number(c.value));
+      const r: Record<string, number> = cambioRegulado({ kw: { punta: kwPunta, valle: kwValle }, kwhMes: { punta, llano, valle } }, actual, nuevo, impuestos);
+      salida.querySelectorAll<HTMLElement>('[data-r]').forEach((e) => {
+        const v = r[e.dataset.r!];
+        e.textContent = `${Math.abs(v).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })} ${v <= 0 ? 'menos' : 'más'}`;
+      });
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

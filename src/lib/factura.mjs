@@ -93,3 +93,18 @@ export function ahorros(uso, precio, d) {
     gastar: cent(base - total({ kwh: { punta: punta * 0.9, llano: llano * 0.9, valle: valle * 0.9 } })),
   };
 }
+
+/**
+ * Diferencia de un año al pasar de unos peajes y cargos a otros con el mismo uso, en euros.
+ * uso: { kw: {punta, valle}, kwhMes: {punta, llano, valle} }
+ * antes y despues: { peajes, cargos }, cada uno con potencia {punta, valle} en €/kW año y energia {punta, llano, valle} en €/kWh.
+ * Negativo = se paga menos. total lleva impuesto eléctrico e IVA; peajes y cargos van sin impuestos.
+ */
+export function cambioRegulado(uso, antes, despues, d) {
+  const usos = [uso.kw.punta, uso.kw.valle, ...PERIODOS.map((p) => uso.kwhMes[p])];
+  if (usos.some((v) => typeof v !== 'number' || !Number.isFinite(v) || v < 0)) throw new RangeError('valores fuera de rango');
+  const coste = (x) => ['punta', 'valle'].reduce((s, p) => s + uso.kw[p] * x.potencia[p], 0) + PERIODOS.reduce((s, p) => s + 12 * uso.kwhMes[p] * x.energia[p], 0);
+  const peajes = coste(despues.peajes) - coste(antes.peajes);
+  const cargos = coste(despues.cargos) - coste(antes.cargos);
+  return { peajes: cent(peajes), cargos: cent(cargos), total: cent(conImpuestosLuz(peajes + cargos, d)) };
+}

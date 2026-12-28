@@ -25,11 +25,14 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - `public/compartir.png`: imagen al compartir (1200 × 630), sin precios. Rehacer si cambia el nombre del sitio.
 - `.github/workflows/actualizar-precios.yml`: baja precios cada noche, los guarda y pide reconstrucción tras la medianoche.
 
+- `src/components/AvisoDia.astro`: aviso en las páginas de precios cuando el reloj del visitante ya no es del día generado (entre la medianoche y la reconstrucción). Los elementos con `data-si-manana` cambian su texto en ese caso.
+
 ## Datos que se actualizan a mano
 - `butano.json`: con cada resolución del BOE (tercer martes de enero, marzo, mayo, julio, septiembre y noviembre). Revisar también el impuesto sobre hidrocarburos.
 - `tur-gas.json`: cada trimestre (1 de enero, abril, julio y octubre), añadir la resolución del BOE a `revisiones` con su deuda acumulada si la publica. Revisar IVA e impuesto sobre hidrocarburos.
 - `bono-social.json`: cuando venza o se prorrogue el descuento reforzado (campo `hasta`) y si cambia el IPREM.
 - `factura-luz.json`: cada enero, peajes (CNMC), cargos y bono social (órdenes TED) y el campo `vigencia`; IVA e impuesto eléctrico si cambia la norma. Pasada la vigencia, el comparador avisa solo.
+- `cambios-2027.json`: al publicarse en el BOE los peajes y cargos de 2027, poner las cifras y los enlaces definitivos, `estado: "aprobado"` y la fecha, a la vez que `factura-luz.json` (las pruebas comprueban que coincidan). `antes` guarda los de 2026 y no se toca.
 - `periodos-2td.json`: cada otoño, festivos nacionales de fecha fija del año siguiente (calendario laboral del BOE).
 - `canarias.json`: tipo del IGIC de la luz, cada enero.
 - `cnmc-consumidores.json`: cuando la CNMC publique nuevos informes de cambios de compañía (cada trimestre), consentimiento y reclamaciones (cada año).

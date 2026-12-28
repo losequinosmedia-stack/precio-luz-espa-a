@@ -17,7 +17,7 @@ const colorNivel = { barata: 'medidor', media: 'kwh', cara: 'aviso' };
 <div class="panel-dia" id={id} data-fecha={dia.fecha}>
   <div class="resumen">
     <div class="dato">
-      <p class="dato-titulo">Media {etiqueta}</p>
+      <p class="dato-titulo" data-si-manana={etiqueta === 'de mañana' ? 'Media del día' : undefined}>Media {etiqueta}</p>
       <p class="dato-valor cifra">{formatoKwh(r.media)}</p>
       <p class="dato-extra">
         {cambio === null ? '€/kWh' : (

@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import AvisoDia from '../../../components/AvisoDia.astro';
 import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
 import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
@@ -49,13 +50,14 @@ const jsonLd = grafo({
   inLanguage: 'es-ES',
   isAccessibleForFree: true,
 }, faqPage(preguntas));
-const paraCliente = (d) => ({ fecha: d.fecha, h: prepararHoras(d.horas).map((f) => f.hora), k: prepararHoras(d.horas).map((f) => f.eurKwh) });
+const paraCliente = (d) => ({ fecha: d.fecha, texto: fechaLarga(d.fecha), h: prepararHoras(d.horas).map((f) => f.hora), k: prepararHoras(d.horas).map((f) => f.eurKwh) });
 const cliente = { hoy: paraCliente(dia), manana: manana && paraCliente(manana), impuestos: { impuestoElectrico: { tipo: datos.impuestoElectrico.tipo }, iva: { tipo: datos.iva.tipo } } };
 ---
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Cuánto cuesta cargar un coche eléctrico en casa</h1>
-  <p>Con el PVPC del {fechaLarga(dia.fecha)}. Pon los kWh que quieres meter en la batería y la potencia de tu cargador.</p>
+  <p>Con el PVPC del <span id="coche-fecha">{fechaLarga(dia.fecha)}</span>. Pon los kWh que quieres meter en la batería y la potencia de tu cargador.</p>
   {!esHoy && <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se usa el último día disponible.</p>}
+  {esHoy && <AvisoDia dia={dia} manana={manana} soloAtraso />}
 
   <section class="calculadora" aria-labelledby="calc-titulo">
     <h2 id="calc-titulo">Calcula tu carga</h2>
@@ -136,6 +138,15 @@ const cliente = { hoy: paraCliente(dia), manana: manana && paraCliente(manana), 
     const num = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
     const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
     const con = (d: any, texto: string) => d.h.map((h: string) => `las ${h}:00${texto}`);
+
+    // Pasada la medianoche y hasta que el sitio se reconstruye, solo queda el día que se generó como "mañana".
+    const ahora = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (manana?.fecha === ahora) {
+      const dia = form.elements.namedItem('dia') as HTMLSelectElement;
+      [...dia.options].forEach((o) => { if (o.value === 'manana') o.textContent = 'Hoy'; else o.remove(); });
+      dia.value = 'manana';
+      document.getElementById('coche-fecha')!.textContent = manana.texto;
+    }
 
     function calcular() {
       const nombres = ['kwh', 'kw', 'perdidas', 'consumo'];

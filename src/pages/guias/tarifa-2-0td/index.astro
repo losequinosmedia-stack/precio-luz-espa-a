@@ -4,6 +4,7 @@ import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
 import luz from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
+import c27 from '../../../data/cambios-2027.json';
 import pot from '../../../data/potencia.json';
 import cond from '../../../data/pvpc-condiciones.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
@@ -25,6 +26,7 @@ const kwMax = pot.peaje.potenciaMaxKw;
 const seis = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 const energia = Object.fromEntries(PERIODOS.map((p) => [p, luz.peajeEnergia[p] + luz.cargoEnergia[p]]));
 const potencia = Object.fromEntries(['punta', 'valle'].map((p) => [p, luz.peajePotencia[p] + luz.cargoPotencia[p]]));
+const bajaCargos = ((1 - c27.cargos.energia.punta / c27.antes.cargos.energia.punta) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const veces = Math.round(energia.punta / energia.valle);
 
 const titulo = 'Tarifa 2.0TD: horarios de punta, llano y valle y precios';
@@ -95,8 +97,9 @@ const jsonLd = grafo(faqPage(preguntas));
     <p>Los dos son iguales con cualquier compañía. En el mercado libre pueden ir por separado en la factura o dentro del precio del kWh.</p>
     <h2>Los de 2027</h2>
     <p>
-      Cambian el 1 de enero. La CNMC propuso a principios de diciembre bajar de media un {Math.abs(pot.propuesta2027.variacionPct).toLocaleString('es-ES')}&nbsp;% los peajes de la 2.0TD
-      (<a href={pot.propuesta2027.url} rel="nofollow">memoria de la propuesta</a>). Es un borrador: a {fechaCorta(pot.revisado)} no habíamos encontrado la resolución definitiva en el BOE.
+      Cambian el 1 de enero. La CNMC propone bajar de media un {Math.abs(c27.peajes.variacionMediaPct).toLocaleString('es-ES')}&nbsp;% los peajes de la 2.0TD
+      (<a href={c27.peajes.url} rel="nofollow">memoria de la propuesta</a>) y el Ministerio, un {bajaCargos}&nbsp;% los cargos (<a href={c27.cargos.url} rel="nofollow">proyecto de orden</a>).
+      Son borradores: a {fechaCorta(c27.revisado)} no habíamos encontrado los textos definitivos en el BOE. Tienes las cifras y una calculadora en <a href="/guias/factura-luz-enero-2027/">qué cambia en la factura en enero de 2027</a>.
     </p>
   </section>
 

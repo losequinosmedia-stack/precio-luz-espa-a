@@ -49,7 +49,7 @@ const jsonLd = grafo({
   <h1>Calculadora de la factura de la luz</h1>
   <p>Pon los datos de tu recibo y verás cuánto sale con el PVPC, línea a línea, y qué cambio te ahorra más. Lo que escribes no sale de tu navegador.</p>
   {caducado && (
-    <p class="aviso" role="status">Los peajes, cargos e impuestos de esta calculadora son los de {datos.vigencia.desde.slice(0, 4)}. Todavía no hemos incorporado los del año nuevo, así que el resultado es aproximado.</p>
+    <p class="aviso" role="status">Los peajes, cargos e impuestos de esta calculadora son los de {datos.vigencia.desde.slice(0, 4)}. Todavía no hemos incorporado los del año nuevo, así que el resultado es aproximado. Mira <a href="/guias/factura-luz-enero-2027/">qué cambia en enero de 2027</a>.</p>
   )}
 
   <section class="calculadora" aria-labelledby="calc-titulo">

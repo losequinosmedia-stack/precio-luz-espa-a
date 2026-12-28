@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AvisoDia from '../../components/AvisoDia.astro';
 import Preguntas from '../../components/Preguntas.astro';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
 import EspacioAfiliado from '../../components/EspacioAfiliado.astro';
@@ -50,6 +51,7 @@ const jsonLd = grafo(faqPage(preguntas));
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Las horas más baratas de la luz{esHoy ? ' hoy' : ''}, {fechaLarga(dia.fecha)}</h1>
   {!esHoy && <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>}
+  {esHoy && <AvisoDia dia={dia} manana={manana} detalle="Sus horas baratas están más abajo, después de las de ayer." />}
 
   <ul class="franjas">
     {h.tramos.map((t) => (
@@ -66,7 +68,7 @@ const jsonLd = grafo(faqPage(preguntas));
 
   {m ? (
     <section aria-labelledby="manana-titulo">
-      <h2 id="manana-titulo">Mañana, {fechaLarga(m.fecha)}</h2>
+      <h2 id="manana-titulo" data-si-manana={`Hoy, ${fechaLarga(m.fecha)}`}>Mañana, {fechaLarga(m.fecha)}</h2>
       <ul class="franjas">
         {m.tramos.map((t) => (
           <li>
@@ -84,7 +86,7 @@ const jsonLd = grafo(faqPage(preguntas));
     <h2 id="seguidas-titulo">Si necesitas varias horas seguidas</h2>
     <p>Una lavadora o un lavavajillas no se pueden partir. Busca lo que dura tu programa y ponlo a la hora de inicio de la tabla{m ? '' : `, válida para el ${fechaSinDia(dia.fecha)}`}.</p>
     <table class="horas">
-      <thead><tr><th scope="col">Duración</th><th scope="col">{esHoy ? 'Hoy' : fechaCorta(dia.fecha)}</th>{m && <th scope="col">Mañana</th>}</tr></thead>
+      <thead><tr><th scope="col">Duración</th><th scope="col" data-si-manana="Ayer">{esHoy ? 'Hoy' : fechaCorta(dia.fecha)}</th>{m && <th scope="col" data-si-manana="Hoy">Mañana</th>}</tr></thead>
       <tbody>
         {h.bloques.map((b, i) => (
           <tr>
