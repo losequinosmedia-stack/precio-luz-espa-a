@@ -1,0 +1,13 @@
+---
+// Lugar reservado para un bloque de AdSense. Hasta tener la cuenta aprobada no se carga ningún anuncio:
+// en las vistas previas (PUBLIC_MOSTRAR_ESPACIOS=true) se ve un recuadro con su formato; en producción, nada.
+import { MOSTRAR_ESPACIOS } from '../config.mjs';
+interface Props { nombre: string; formato: string; alto?: string }
+const { nombre, formato, alto = '100px' } = Astro.props;
+---
+{MOSTRAR_ESPACIOS && (
+  <aside class="espacio espacio-anuncio" style={`min-height:${alto}`} aria-label="Espacio reservado para publicidad">
+    <strong>Anuncio AdSense · {nombre}</strong>
+    <span>{formato}</span>
+  </aside>
+)}

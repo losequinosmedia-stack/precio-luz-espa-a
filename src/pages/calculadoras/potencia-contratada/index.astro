@@ -1,0 +1,169 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import luz from '../../../data/factura-luz.json';
+import pot from '../../../data/potencia.json';
+import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
+import { potenciaPvpc } from '../../../lib/factura.mjs';
+import { costeAnualPotencia, costeCambioPotencia } from '../../../lib/potencia.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const caducado = hoy > luz.vigencia.hasta;
+const precio = potenciaPvpc(luz);
+const { derechos, cambio, derechosExtension: ext } = pot;
+const eur = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const kwMax = luz.potenciaMaxKw;
+
+// Ejemplo editable: no es una recomendación ni una potencia media.
+const actual = { punta: 5.5, valle: 5.5 };
+const nueva = { punta: 4.5, valle: 4.5 };
+const antes = costeAnualPotencia(actual, precio, luz);
+const despues = costeAnualPotencia(nueva, precio, luz);
+const tramite = costeCambioPotencia(actual, nueva, derechos, luz.iva.tipo);
+
+const kwPunta = costeAnualPotencia({ punta: 1, valle: 0 }, precio, luz);
+const kwValle = costeAnualPotencia({ punta: 0, valle: 1 }, precio, luz);
+const bajar = costeCambioPotencia({ punta: 2, valle: 2 }, { punta: 1, valle: 1 }, derechos, luz.iva.tipo);
+const subirUno = costeCambioPotencia({ punta: 1, valle: 1 }, { punta: 2, valle: 2 }, derechos, luz.iva.tipo);
+
+const titulo = 'Potencia contratada: calcula qué ahorras al cambiarla';
+const descripcion = `Calcula cuánto pagas al año por la potencia contratada, cuánto ahorras si la bajas y qué cuesta el cambio. Con precios de ${luz.vigencia.desde.slice(0, 4)}, impuestos incluidos.`;
+const preguntas = [
+  { p: '¿Qué potencia necesito?', r: 'La suficiente para lo que usas a la vez, no para todo lo que tienes. El mejor dato es la potencia máxima que has usado en los últimos meses: consúltala en la web de tu distribuidora y deja algo de margen. Si no lo tienes, suma los vatios de los aparatos que coinciden encendidos.' },
+  { p: '¿Qué pasa si me paso de la potencia contratada?', r: 'Con contador digital, el propio contador corta la luz. Apaga algún aparato y rearma. En una casa con ese corte no hay recargo por exceso; solo lo hay en los suministros que no se pueden interrumpir y llevan maxímetro.' },
+  { p: '¿Cuánto cuesta bajar la potencia?', r: `Como máximo ${eur(bajar)} con IVA, por actuar en el contador. Da igual cuántos kW bajes.` },
+  { p: '¿Cuántas veces puedo cambiarla?', r: `La distribuidora está obligada a atender el cambio si han pasado ${cambio.mesesEntreCambios} meses desde el anterior. Antes puede negarse, así que piensa en el invierno y el verano antes de bajarla.` },
+  { p: '¿Puedo tener una potencia distinta de noche?', r: 'Sí. Con la tarifa 2.0TD se contratan dos: una para punta y llano y otra para el valle, que son las noches de 0 a 8 h, los fines de semana y los festivos nacionales de fecha fija.' },
+  { p: '¿Tengo que elegir una potencia de una lista?', r: `No. Con contador digital y hasta ${pot.peaje.potenciaMaxKw} kW puedes contratar de ${cambio.escalonKw.toLocaleString('es-ES')} en ${cambio.escalonKw.toLocaleString('es-ES')} kW.` },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de potencia contratada',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Calculadora de potencia contratada</h1>
+  <p>
+    Cada kW que tienes contratado de día cuesta {eur(kwPunta)} al año con el PVPC, lo uses o no; en valle, {eur(kwValle)}. Pon tu potencia y la que te planteas.
+  </p>
+  {caducado && (
+    <p class="aviso" role="status">Los peajes, cargos e impuestos de esta calculadora son los de {luz.vigencia.desde.slice(0, 4)}. Todavía no hemos incorporado los del año nuevo, así que el resultado es aproximado.</p>
+  )}
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Compara dos potencias</h2>
+    <form id="calc-potencia" class="calc-form dos" novalidate>
+      <label>Punta y llano, ahora <span class="campo"><input type="number" name="aPunta" inputmode="decimal" min="0.1" max={kwMax} step="any" value={actual.punta} /><span>kW</span></span></label>
+      <label>Punta y llano, nueva <span class="campo"><input type="number" name="nPunta" inputmode="decimal" min="0.1" max={kwMax} step="any" value={nueva.punta} /><span>kW</span></span></label>
+      <label>Valle, ahora <span class="campo"><input type="number" name="aValle" inputmode="decimal" min="0.1" max={kwMax} step="any" value={actual.valle} /><span>kW</span></span></label>
+      <label>Valle, nueva <span class="campo"><input type="number" name="nValle" inputmode="decimal" min="0.1" max={kwMax} step="any" value={nueva.valle} /><span>kW</span></span></label>
+    </form>
+    <p id="potencia-aviso" class="aviso" role="status" hidden>Completa las cuatro potencias, de 0,1 a {kwMax} kW.</p>
+    <div id="potencia-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>Pagas ahora al año</span><strong class="cifra" data-r="antes">{eur(antes)}</strong></li>
+        <li><span>Pagarías con la nueva</span><strong class="cifra" data-r="despues">{eur(despues)}</strong></li>
+        <li class="mejor" data-fila><span data-texto>Ahorro al año</span><strong class="cifra" data-r="dif">{eur(antes - despues)}</strong></li>
+        <li><span>Coste del cambio, una sola vez</span><strong class="cifra" data-r="tramite">{eur(tramite)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">
+      Solo el término de potencia, con impuesto eléctrico e IVA de la península y Baleares. Usa el precio del PVPC; en el mercado libre, el de tu contrato puede ser otro.
+      El coste del cambio es el máximo regulado y supone que no tienes derechos de una potencia mayor. Los valores escritos son un ejemplo.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section class="explicacion">
+    <h2>Cuánto cuesta cambiarla</h2>
+    <p>Son precios regulados que cobra la distribuidora a través de tu compañía. Sin IVA:</p>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">Concepto</th><th scope="col">Cuándo</th><th scope="col" class="num">Importe</th></tr></thead>
+    <tbody>
+      <tr><td>Enganche o actuación en el contador</td><td>Al subir o bajar</td><td class="num cifra">{eur(derechos.engancheEur)}</td></tr>
+      <tr><td>Derechos de acceso</td><td>Por kW que subes</td><td class="num cifra">{eur(derechos.accesoEurKw)}</td></tr>
+      <tr><td>Derechos de extensión</td><td>Por kW que subes</td><td class="num cifra">{eur(derechos.extensionEurKw)}</td></tr>
+      <tr><td>Verificación</td><td>Al subir, en contratos de más de {cambio.aniosVerificacion} años</td><td class="num cifra">{eur(derechos.verificacionEur)}</td></tr>
+    </tbody>
+  </table>
+  <section class="explicacion">
+    <p>
+      Con IVA, bajar cuesta como mucho {eur(bajar)} y subir 1 kW, {eur(subirUno)}. Volver atrás puede salirte más barato: si bajas la potencia, los derechos de extensión de la anterior se conservan {ext.anios} años.
+    </p>
+
+    <h2>Cómo decidir</h2>
+    <ol>
+      <li><strong>Mira tu máximo.</strong> Entra en la web de tu distribuidora y busca la potencia máxima usada, mes a mes. Fíjate en los meses de más frío y más calor.</li>
+      <li><strong>Separa día y noche.</strong> El kW de valle cuesta muy poco. Bajarlo casi no ahorra, y te puede hacer falta si cargas un <a href="/calculadoras/cargar-coche-electrico/">coche eléctrico</a> o calientas agua de madrugada.</li>
+      <li><strong>Evita coincidencias.</strong> Horno, placa, secadora, termo y calefacción eléctrica son los que más piden. Si no los juntas, te basta con menos.</li>
+      <li><strong>Pide el cambio a tu compañía.</strong> Ella lo tramita. Debe hacerse en {cambio.horasPlazo} horas como máximo, o en {cambio.diasHabilesConVisita} días hábiles si tiene que ir un técnico.</li>
+    </ol>
+
+    <h2>Cuándo no te conviene bajarla</h2>
+    <ul>
+      <li>Si ya te salta la luz algunas veces.</li>
+      <li>Si vas a poner aire acondicionado, bomba de calor o un cargador en los próximos meses.</li>
+      <li>Si la cambiaste hace menos de un año: la distribuidora puede denegarte otro cambio.</li>
+    </ul>
+    <p>Para tener PVPC o <a href="/guias/bono-social/">bono social</a> no puedes pasar de {kwMax} kW en ningún periodo.</p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio de la potencia: <a href={luz.peajePotencia.url} rel="nofollow">peajes</a>, <a href={luz.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={luz.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
+      Coste del cambio: <a href={derechos.url} rel="nofollow">{derechos.norma}</a>. Plazos y condiciones: <a href={cambio.url} rel="nofollow">{cambio.norma}</a>.
+      Conservación de derechos: <a href={ext.url} rel="nofollow">{ext.norma}</a>. Corte y excesos: <a href={pot.peaje.url} rel="nofollow">{pot.peaje.norma}</a>.
+      Impuestos: <a href={luz.impuestoElectrico.url} rel="nofollow">{luz.impuestoElectrico.norma}</a> y <a href={luz.iva.url} rel="nofollow">{luz.iva.norma}</a>. Revisado el {fechaCorta(pot.revisado)}.
+    </p>
+    <p>Las horas de cada periodo están en <a href="/guias/tarifa-2-0td/">la tarifa 2.0TD</a>. Para ver el recibo completo, usa la <a href="/calculadoras/factura-luz/">calculadora de la factura</a>.</p>
+  </section>
+
+  <style>
+    .calc-form.dos { grid-template-columns: 1fr 1fr; }
+    .calc-form.dos label:first-child { grid-column: auto; }
+    .calc-form.dos label { align-content: end; }
+  </style>
+  <script type="application/json" id="datos-potencia" set:html={JSON.stringify({ precio, derechos: { extensionEurKw: derechos.extensionEurKw, accesoEurKw: derechos.accesoEurKw, engancheEur: derechos.engancheEur }, luz: { diasAnio: luz.diasAnio, impuestoElectrico: { tipo: luz.impuestoElectrico.tipo }, iva: { tipo: luz.iva.tipo } } })} />
+  <script>
+    import { costeAnualPotencia, costeCambioPotencia } from '../../../lib/potencia.mjs';
+    const { precio, derechos, luz } = JSON.parse(document.getElementById('datos-potencia')!.textContent!);
+    const form = document.getElementById('calc-potencia') as HTMLFormElement;
+    const salida = document.getElementById('potencia-resultado')!;
+    const aviso = document.getElementById('potencia-aviso')!;
+    const leer = (n: string) => {
+      const c = form.elements.namedItem(n) as HTMLInputElement;
+      return c.value === '' || !c.validity.valid ? NaN : Number(c.value);
+    };
+    function calcular() {
+      const actual = { punta: leer('aPunta'), valle: leer('aValle') };
+      const nueva = { punta: leer('nPunta'), valle: leer('nValle') };
+      const mal = [...Object.values(actual), ...Object.values(nueva)].some(Number.isNaN);
+      aviso.hidden = !mal;
+      salida.hidden = mal;
+      if (mal) return;
+      const antes = costeAnualPotencia(actual, precio, luz);
+      const despues = costeAnualPotencia(nueva, precio, luz);
+      const r: Record<string, number> = { antes, despues, dif: Math.abs(antes - despues), tramite: costeCambioPotencia(actual, nueva, derechos, luz.iva.tipo) };
+      salida.querySelectorAll<HTMLElement>('[data-r]').forEach((e) => {
+        e.textContent = r[e.dataset.r!].toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+      });
+      salida.querySelector('[data-texto]')!.textContent = despues > antes ? 'Pagarías de más al año' : 'Ahorro al año';
+      salida.querySelector('[data-fila]')!.className = despues > antes ? 'peor' : 'mejor';
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

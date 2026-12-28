@@ -1,0 +1,177 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import datos from '../../../data/butano.json';
+import { fechaMadrid, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
+import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../../../lib/butano.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { envaseKg, iva, tope } = datos;
+const vigente = precioVigente(datos.precios, hoy);
+const anterior = datos.precios[datos.precios.indexOf(vigente) - 1];
+const impuesto = impuestoVigente(datos.hidrocarburos, hoy);
+const revision = siguienteRevision(vigente.desde);
+const revisionPasada = hoy >= revision;
+
+const num = (v, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+const euros = (v) => `${num(v)} €`;
+const kg = envaseKg.toLocaleString('es-ES');
+const finales = impuesto.eurTonelada.map((t) => ({ t, precio: conImpuestos(vigente.ctsKg, envaseKg, t, iva.tipo) }));
+const maximo = finales.at(-1).precio;
+const minimo = finales[0].precio;
+const unico = finales.length === 1;
+const antes = sinImpuestos(vigente.ctsKg, envaseKg);
+const cambio = antes - sinImpuestos(anterior.ctsKg, envaseKg);
+
+// Próximo tramo del impuesto ya publicado, si empieza antes de la siguiente revisión.
+const siguienteTramo = datos.hidrocarburos.tramos.find((t) => t.desde > hoy && t.desde < revision && t.eurTonelada.length === 1 && t.eurTonelada[0] !== impuesto.eurTonelada.at(-1));
+const precioSiguiente = siguienteTramo && conImpuestos(vigente.ctsKg, envaseKg, siguienteTramo.eurTonelada[0], iva.tipo);
+
+const topeActivo = hoy <= tope.hasta;
+const enTope = topeActivo && vigente.ctsKg === tope.ctsKg;
+const teorico = datos.teorico.desde === vigente.desde ? sinImpuestos(datos.teorico.ctsKg, envaseKg) : null;
+const historial = datos.precios.filter((p) => p.desde <= hoy).reverse();
+
+const precioTexto = unico ? euros(maximo) : `entre ${euros(minimo)} y ${euros(maximo)}`;
+const titulo = `Precio de la bombona de butano hoy: ${unico ? '' : 'hasta '}${euros(maximo)}`;
+const descripcion = `La bombona de butano de ${kg} kg cuesta como máximo ${euros(maximo)} con impuestos desde el ${fechaSinDia(vigente.desde)}. Próxima revisión: ${fechaSinDia(revision)}.`;
+
+const preguntas = [
+  { p: '¿Cuánto cuesta hoy la bombona de butano?', r: `La bombona regulada de ${kg} kg cuesta como máximo ${precioTexto} con impuestos en la península y Baleares. Antes de impuestos son ${euros(antes)}.` },
+  { p: '¿Cuándo cambia el precio?', r: `Cada dos meses, el tercer martes del mes en que toca revisión. ${revisionPasada ? `La revisión estaba prevista para el ${fechaSinDia(revision)}.` : `La próxima es el ${fechaSinDia(revision)}.`} El nuevo precio se publica en el BOE.` },
+  { p: '¿El reparto a domicilio se paga aparte?', r: 'No en las bombonas con precio regulado: el precio máximo ya incluye llevarla hasta la puerta de tu casa. Puedes comprarla al mismo precio en otros puntos, como gasolineras.' },
+  { p: '¿Por qué mi bombona ligera cuesta más?', r: 'El precio máximo se aplica al butano en envases de 8 kg o más y menos de 20 kg que pesen vacíos 9 kg o más. Las bombonas más ligeras tienen precio libre, salvo que la empresa con obligación de reparto en tu zona no ofrezca las otras.' },
+  { p: '¿La bombona de propano tiene precio regulado?', r: 'No. La resolución del BOE deja fuera el propano envasado, así que su precio lo fija cada empresa.' },
+  { p: '¿Cuesta lo mismo en Canarias, Ceuta y Melilla?', r: 'El precio antes de impuestos parte de la misma resolución, pero estos territorios pueden variar los costes de comercialización y tienen impuestos propios. El precio con impuestos de esta página no vale para ellos.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio de la bombona de butano hoy</h1>
+
+  {revisionPasada && (
+    <p class="aviso" role="status">El precio se revisaba el {fechaSinDia(revision)} y todavía no hemos incorporado la nueva resolución. Compruébalo en el <a href="https://www.boe.es" rel="nofollow">BOE</a>.</p>
+  )}
+
+  <section class="lectura" aria-label="Precio de la bombona">
+    <div class="lectura-cab"><span>Butano · {kg} kg</span><span class="lectura-fecha">Desde el {fechaSinDia(vigente.desde)}</span></div>
+    <p class="lectura-etiqueta">Precio máximo con impuestos</p>
+    <p class="lectura-valor" style="margin:0">{num(maximo)}<small>€</small></p>
+    <div class="lectura-pie"><span>Reparto a domicilio incluido. Península y Baleares.</span></div>
+  </section>
+
+  <div class="resumen">
+    <div class="dato">
+      <p class="dato-titulo">Antes de impuestos</p>
+      <p class="dato-valor cifra">{euros(antes)}</p>
+      <p class="dato-extra">{num(vigente.ctsKg, 4)} cts. €/kg</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Última revisión</p>
+      <p class="dato-valor cifra"><span class={cambio > 0 ? 'sube' : 'baja'}>{cambio > 0 ? '+' : ''}{euros(cambio)}</span></p>
+      <p class="dato-extra">sin impuestos, frente a la anterior</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Próxima revisión</p>
+      <p class="dato-valor cifra">{fechaCorta(revision)}</p>
+      <p class="dato-extra">tercer martes del mes</p>
+    </div>
+  </div>
+
+  {!unico && (
+    <div class="aviso" style="margin-top:1rem">
+      <p>
+        <strong>Este mes puedes pagar algo menos.</strong> El impuesto sobre hidrocarburos depende de la inflación del gas envasado
+        (<a href={impuesto.url} rel="nofollow">{impuesto.norma}</a>) y no hemos podido confirmar qué tipo se aplica. Según el caso, el precio máximo es de{' '}
+        {finales.map((f, i) => <>{i > 0 && (i === finales.length - 1 ? ' o ' : ', ')}<span class="cifra">{euros(f.precio)}</span></>)}.
+      </p>
+    </div>
+  )}
+  {impuesto.condicion && (
+    <p>
+      Este mes el impuesto sobre hidrocarburos de este gas es de {impuesto.eurTonelada[0].toLocaleString('es-ES')} € por tonelada. La norma lo baja si el gas licuado
+      sube más de un {impuesto.condicion.umbral} % en octubre, y subió un {impuesto.condicion.ipcOctubre.toLocaleString('es-ES')} %, según
+      {' '}<a href={impuesto.condicion.urlIpc} rel="nofollow">una asesoría fiscal que cita al INE</a>. No hemos podido comprobarlo en el INE.
+    </p>
+  )}
+  {siguienteTramo && (
+    <p>
+      Desde el {fechaSinDia(siguienteTramo.desde)} y hasta la próxima revisión, el precio máximo será de <strong class="cifra">{euros(precioSiguiente)}</strong>, porque el impuesto
+      sobre hidrocarburos de este gas queda en {siguienteTramo.eurTonelada[0].toLocaleString('es-ES')} € por tonelada del {fechaCorta(siguienteTramo.desde)} al {fechaCorta(siguienteTramo.hasta)}{' '}
+      (<a href={siguienteTramo.url} rel="nofollow">{siguienteTramo.norma}</a>).
+    </p>
+  )}
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras el resumen." alto="100px" />
+
+  <section class="explicacion">
+    <h2>Cómo se calcula lo que pagas</h2>
+    <p>
+      El BOE publica un precio por kilo antes de impuestos. Se multiplica por los {kg} kg de la bombona, se suma el impuesto sobre
+      hidrocarburos y, sobre el total, el IVA del {iva.tipo} %.
+    </p>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">Concepto</th><th scope="col" class="num">Importe</th></tr></thead>
+    <tbody>
+      <tr><td>Gas y reparto: {num(vigente.ctsKg, 4)} cts. €/kg × {kg} kg</td><td class="num cifra">{euros(antes)}</td></tr>
+      <tr><td>Impuesto sobre hidrocarburos: {finales.at(-1).t.toLocaleString('es-ES')} € por tonelada{!unico && ' (tipo más alto posible)'}</td><td class="num cifra">{num((finales.at(-1).t * envaseKg) / 1000)} €</td></tr>
+      <tr><td>IVA del {iva.tipo} %</td><td class="num cifra">{euros(maximo - antes - (finales.at(-1).t * envaseKg) / 1000)}</td></tr>
+      <tr><td><strong>Precio máximo</strong></td><td class="num cifra"><strong>{euros(maximo)}</strong></td></tr>
+    </tbody>
+  </table>
+
+  {topeActivo && (
+    <section class="explicacion">
+      <h2>Hasta cuándo hay tope</h2>
+      <p>
+        Hasta el {fechaSinDia(tope.hasta)} el precio antes de impuestos no puede pasar de {num(tope.ctsKg, 4)} cts. €/kg
+        (<a href={tope.url} rel="nofollow">{tope.norma}</a>). {enTope && 'El precio actual está justo en ese tope, así que, mientras siga en vigor, las próximas revisiones no pueden subir el precio antes de impuestos.'}
+      </p>
+      {teorico && (
+        <p>
+          Sin el tope, la fórmula oficial daría {euros(teorico)} antes de impuestos. La diferencia no se perdona: se recupera en revisiones
+          posteriores, por lo que el precio puede tardar en bajar aunque el gas se abarate.
+        </p>
+      )}
+    </section>
+  )}
+
+  <section aria-labelledby="historial-titulo">
+    <h2 id="historial-titulo">Revisiones desde {fechaSinDia(datos.precios[0].desde).split(' de ').slice(1).join(' de ')}</h2>
+    <p class="nota">Precio máximo de la bombona de {kg} kg antes de impuestos. No añadimos los impuestos porque han cambiado durante 2026.</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Desde</th><th scope="col" class="num">Bombona</th><th scope="col" class="num">Cambio</th><th scope="col">Fuente</th></tr></thead>
+      <tbody>
+        {historial.map((p, i) => {
+          const previo = historial[i + 1];
+          const dif = previo ? sinImpuestos(p.ctsKg, envaseKg) - sinImpuestos(previo.ctsKg, envaseKg) : null;
+          return (
+            <tr>
+              <td>{fechaCorta(p.desde)}</td>
+              <td class="num cifra">{euros(sinImpuestos(p.ctsKg, envaseKg))}</td>
+              <td class="num cifra">{dif === null ? '' : <span class={dif > 0 ? 'sube' : 'baja'}>{dif > 0 ? '+' : ''}{euros(dif)}</span>}</td>
+              <td><a href={p.url} rel="nofollow" aria-label={`Resolución del BOE en vigor desde el ${fechaCorta(p.desde)}`}>BOE</a></td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precio: <a href={vigente.url} rel="nofollow">resolución en vigor, BOE</a>. Método: <a href={datos.metodologia.url} rel="nofollow">{datos.metodologia.norma}</a>.
+      IVA: <a href={iva.url} rel="nofollow">Ley 37/1992, artículo 90</a>. Impuesto sobre hidrocarburos: <a href={impuesto.url} rel="nofollow">{impuesto.norma}</a>.
+      Reparto y bombonas incluidas: <a href={datos.miteco} rel="nofollow">Ministerio para la Transición Ecológica</a>.
+      El precio con impuestos es un cálculo nuestro con esos datos. Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+    <p>Si tienes gas canalizado, mira <a href="/gas/tarifa-tur-gas/">la tarifa regulada de gas natural (TUR)</a>. ¿Calientas también con electricidad? Mira <a href="/">el precio de la luz hoy por horas</a> y si te corresponde <a href="/guias/bono-social/">el bono social</a>.</p>
+  </section>
+</Base>
