@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PanelDia from '../../components/PanelDia.astro';
+import AvisoDia from '../../components/AvisoDia.astro';
 import Preguntas from '../../components/Preguntas.astro';
 import { grafo, faqPage } from '../../lib/seo.mjs';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
@@ -46,11 +47,12 @@ const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
   {!esHoy && (
     <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
   )}
+  {esHoy && <AvisoDia dia={dia} manana={manana} detalle="Tienes todas sus horas más abajo, después de las de ayer." />}
   <p>
     Precio de cada hora del PVPC en la península, en euros por kWh. La media del día es{' '}
     <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong>; la hora más barata es de {franjaTexto(r.min.hora)}
     y la más cara de {franjaTexto(r.max.hora)}.
-    {manana ? <> Más abajo tienes también <a href="#manana">las horas de mañana</a>.</> : <> El precio de mañana aparece en <a href="/precio-luz-manana/">su página</a> cuando Red Eléctrica lo publica, hacia las 20:45.</>}
+    {manana ? <> Más abajo tienes también <a href="#manana" data-si-manana="las horas de hoy">las horas de mañana</a>.</> : <> El precio de mañana aparece en <a href="/precio-luz-manana/">su página</a> cuando Red Eléctrica lo publica, hacia las 20:45.</>}
   </p>
 
   <PanelDia dia={dia} id="panel-hoy" anterior={anterior} etiqueta="del día">
@@ -59,7 +61,7 @@ const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
 
   {manana && (
     <section id="manana" aria-labelledby="manana-titulo">
-      <h2 id="manana-titulo">Mañana, {fechaLarga(manana.fecha)}</h2>
+      <h2 id="manana-titulo" data-si-manana={`Hoy, ${fechaLarga(manana.fecha)}`}>Mañana, {fechaLarga(manana.fecha)}</h2>
       <PanelDia dia={manana} id="panel-manana" anterior={dia} etiqueta="de mañana" />
     </section>
   )}

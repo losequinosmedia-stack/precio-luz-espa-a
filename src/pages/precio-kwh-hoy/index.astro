@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AvisoDia from '../../components/AvisoDia.astro';
 import Preguntas from '../../components/Preguntas.astro';
 import { grafo, faqPage } from '../../lib/seo.mjs';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
@@ -45,13 +46,15 @@ const jsonLd = grafo({
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
 }, faqPage(preguntas));
 const fechaDe = (iso) => iso.slice(0, 10).split('-').reverse().join('/');
-const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh) })) };
+const paraCliente = (d) => ({ fecha: d.fecha, corta: sinFecha(d.fecha), filas: prepararHoras(d.horas).map((f) => ({ h: f.hora, p: formatoKwh(f.eurKwh) })) });
+const datosCliente = [dia, manana].filter(Boolean).map(paraCliente);
 ---
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Precio del kWh hoy, {fechaLarga(dia.fecha)}</h1>
   {!esHoy && (
     <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
   )}
+  {esHoy && <AvisoDia dia={dia} manana={manana} />}
 
   <section class="lectura" aria-label="Precio del kWh">
     <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{sinFecha(dia.fecha)}</span></div>
@@ -136,14 +139,17 @@ const datosCliente = { fecha: dia.fecha, filas: filas.map((f) => ({ h: f.hora, p
   <script type="application/json" id="datos-kwh" set:html={JSON.stringify(datosCliente)} />
   <script>
     // Si el día mostrado es hoy, la cifra grande pasa a ser el precio de la hora actual.
-    const d = JSON.parse(document.getElementById('datos-kwh')!.textContent!);
+    // Pasada la medianoche, el día en curso es el que se generó como "mañana".
+    const dias = JSON.parse(document.getElementById('datos-kwh')!.textContent!);
     const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
     const v: Record<string, string> = {}; p.forEach((x) => (v[x.type] = x.value));
-    if (d.fecha === `${v.year}-${v.month}-${v.day}`) {
+    const d = dias.find((x: any) => x.fecha === `${v.year}-${v.month}-${v.day}`);
+    if (d) {
       const fila = d.filas.find((f: any) => f.h === v.hour);
       if (fila) {
         const sig = String((Number(fila.h) + 1) % 24).padStart(2, '0');
         document.getElementById('kwh-etiqueta')!.textContent = `Precio del kWh ahora, de ${fila.h}:00 a ${sig}:00 (hora peninsular)`;
+        document.querySelector('.lectura-fecha')!.textContent = d.corta;
         document.getElementById('kwh-valor')!.firstChild!.textContent = fila.p;
       }
     }

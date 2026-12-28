@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import GraficoHoras from '../../components/GraficoHoras.astro';
+import AvisoDia from '../../components/AvisoDia.astro';
 import Preguntas from '../../components/Preguntas.astro';
 import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
 import cond from '../../data/pvpc-condiciones.json';
@@ -52,6 +53,7 @@ const jsonLd = grafo({
   {!esHoy && (
     <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible.</p>
   )}
+  {esHoy && <AvisoDia dia={dia} manana={manana} />}
 
   <section class="lectura" aria-label="PVPC medio del día">
     <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{fechaSinDia(dia.fecha)}</span></div>

@@ -1,0 +1,65 @@
+{
+  "fuente": "CNMC, memoria de la propuesta de peajes de 2027; MITECO, proyecto de orden de cargos de 2027",
+  "url": "https://www.miteco.gob.es/es/energia/participacion/2026/detalle-participacion-publica-k-879.html",
+  "revisado": "2026-12-28",
+  "estado": "propuesta",
+  "vigorPrevisto": "2027-01-01",
+  "antes": {
+    "anio": 2026,
+    "peajes": {
+      "potencia": {
+        "punta": 23.324952,
+        "valle": 0.44377
+      },
+      "energia": {
+        "punta": 0.033261,
+        "llano": 0.016409,
+        "valle": 0.000077
+      },
+      "norma": "Resolución de 18 de diciembre de 2025, de la CNMC",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26348"
+    },
+    "cargos": {
+      "potencia": {
+        "punta": 4.379461,
+        "valle": 0.281653
+      },
+      "energia": {
+        "punta": 0.064292,
+        "llano": 0.012858,
+        "valle": 0.003215
+      },
+      "norma": "Orden TED/1524/2025",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-26705"
+    }
+  },
+  "peajes": {
+    "fecha": "2026-12-01",
+    "variacionMediaPct": -2.7,
+    "potencia": {
+      "punta": 23.054645,
+      "valle": 0.431288
+    },
+    "energia": {
+      "punta": 0.030961,
+      "llano": 0.015197,
+      "valle": 0.000071
+    },
+    "norma": "Memoria de la propuesta de peajes de 2027, CNMC (RAP/DE/009/26)",
+    "url": "https://www.cnmc.es/sites/default/files/editor_contenidos/Energia/Consulta%20Publica/2_RAP_DE_009_26_Memoria_peajes_TD_2027.pdf"
+  },
+  "cargos": {
+    "alegacionesHasta": "2026-12-15",
+    "potencia": {
+      "punta": 4.132608,
+      "valle": 0.265777
+    },
+    "energia": {
+      "punta": 0.060668,
+      "llano": 0.012134,
+      "valle": 0.003033
+    },
+    "norma": "Proyecto de orden de cargos del sistema eléctrico para 2027, MITECO",
+    "url": "https://www.miteco.gob.es/content/dam/miteco/es/energia/files-1/es-ES/Participacion/Documents/anexos/aeip-cargos-electricidad-2027/Propuesta%20de%20Orden%20cargos%20electricidad%202027.pdf"
+  }
+}
