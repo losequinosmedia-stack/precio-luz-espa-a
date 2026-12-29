@@ -3,9 +3,10 @@ import Base from '../../../layouts/Base.astro';
 import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
 import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
-import datos from '../../../data/factura-luz.json';
+import luzBase from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
+import { datosLuz } from '../../../lib/luz.mjs';
 import { fechaMadrid, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
 import { formatoKwh } from '../../../lib/precios.mjs';
 import { factura, mediasPorPeriodo, potenciaPvpc, PERIODOS } from '../../../lib/factura.mjs';
@@ -13,12 +14,15 @@ import { grafo, faqPage } from '../../../lib/seo.mjs';
 
 // FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
 const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const datos = datosLuz(luzBase, hoy);
 const { dias, dia } = diaReferencia(hoy);
 const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
 const energia = mediasPorPeriodo(ventana, cal);
 const potencia = potenciaPvpc(datos);
 const pvpc = { potencia, energia };
 const caducado = hoy > datos.vigencia.hasta;
+// En enero la media de energía mezcla días de dos años, con peajes distintos dentro del precio.
+const cruzaAnio = ventana[0].fecha < datos.vigencia.desde;
 const anioDatos = datos.vigencia.desde.slice(0, 4);
 
 // Ejemplo editable: no representa un consumo medio oficial.
@@ -94,6 +98,8 @@ const { peajePotencia: pj, cargoPotencia: cg, comercializacionPvpc: cc, bonoSoci
     <p class="nota">El PVPC se calcula con la media de los últimos {ventana.length} días publicados, del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. Es lo que ha costado, no una previsión.</p>
   </section>
 
+  {cruzaAnio && <p class="nota">La potencia va con los peajes y cargos de {datos.anio}. La energía es una media de los últimos {ventana.length} días, y los días de {datos.anio - 1} llevan los peajes y cargos de ese año, algo más altos.</p>}
+
   <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
 
   <section aria-labelledby="precios-titulo">
@@ -157,7 +163,7 @@ const { peajePotencia: pj, cargoPotencia: cg, comercializacionPvpc: cc, bonoSoci
     <h2>Fuentes</h2>
     <p class="nota">
       Precio de la energía: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Horarios: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>.
-      Potencia: <a href={pj.url} rel="nofollow">peajes</a>, <a href={cg.url} rel="nofollow">cargos</a> y <a href={cc.url} rel="nofollow">comercialización</a>.
+      Potencia en {datos.anio}: <a href={pj.url} rel="nofollow">peajes</a>, <a href={cg.url} rel="nofollow">cargos</a> y <a href={cc.url} rel="nofollow">comercialización</a>.
       Bono social: <a href={bs.url} rel="nofollow">{bs.norma}</a>. Contador: <a href={ct.url} rel="nofollow">{ct.norma}</a>.
       Impuestos: <a href={ie.url} rel="nofollow">{ie.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
     </p>

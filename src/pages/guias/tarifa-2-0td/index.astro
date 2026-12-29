@@ -2,12 +2,13 @@
 import Base from '../../../layouts/Base.astro';
 import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
-import luz from '../../../data/factura-luz.json';
+import luzBase from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
 import c27 from '../../../data/cambios-2027.json';
 import pot from '../../../data/potencia.json';
 import cond from '../../../data/pvpc-condiciones.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
+import { datosLuz, reguladoVigente } from '../../../lib/luz.mjs';
 import { fechaMadrid, fechaCorta, fechaLarga } from '../../../lib/fechas.mjs';
 import { formatoKwh } from '../../../lib/precios.mjs';
 import { esLaborable, mediasPorPeriodo, PERIODOS } from '../../../lib/factura.mjs';
@@ -15,18 +16,23 @@ import { grafo, faqPage } from '../../../lib/seo.mjs';
 
 // FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
 const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const luz = datosLuz(luzBase, hoy);
 const { dias, dia } = diaReferencia(hoy);
 const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
 const medias = mediasPorPeriodo(ventana, cal);
 const caducado = hoy > luz.vigencia.hasta;
-const anio = luz.vigencia.desde.slice(0, 4);
+const { anio } = luz;
 const laborable = esLaborable(hoy, cal);
 const kwMax = pot.peaje.potenciaMaxKw;
 
 const seis = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 const energia = Object.fromEntries(PERIODOS.map((p) => [p, luz.peajeEnergia[p] + luz.cargoEnergia[p]]));
 const potencia = Object.fromEntries(['punta', 'valle'].map((p) => [p, luz.peajePotencia[p] + luz.cargoPotencia[p]]));
-const bajaCargos = ((1 - c27.cargos.energia.punta / c27.antes.cargos.energia.punta) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const reg26 = reguladoVigente(luzBase.regulados, '2026-12-31');
+const reg27 = reguladoVigente(luzBase.regulados, c27.vigor);
+const en2027 = hoy >= c27.vigor;
+const bajaCargos = (1 - reg27.cargos.energia.punta / reg26.cargos.energia.punta) * 100;
+const num1 = (v) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 const veces = Math.round(energia.punta / energia.valle);
 
 const titulo = 'Tarifa 2.0TD: horarios de punta, llano y valle y precios';
@@ -95,11 +101,11 @@ const jsonLd = grafo(faqPage(preguntas));
       <li><strong>Cargos.</strong> Pagan otros costes del sistema eléctrico. Los fija el Gobierno.</li>
     </ul>
     <p>Los dos son iguales con cualquier compañía. En el mercado libre pueden ir por separado en la factura o dentro del precio del kWh.</p>
-    <h2>Los de 2027</h2>
+    <h2>{en2027 ? 'Qué ha cambiado en 2027' : 'Los de 2027, ya aprobados'}</h2>
     <p>
-      Cambian el 1 de enero. La CNMC propone bajar de media un {Math.abs(c27.peajes.variacionMediaPct).toLocaleString('es-ES')}&nbsp;% los peajes de la 2.0TD
-      (<a href={c27.peajes.url} rel="nofollow">memoria de la propuesta</a>) y el Ministerio, un {bajaCargos}&nbsp;% los cargos (<a href={c27.cargos.url} rel="nofollow">proyecto de orden</a>).
-      Son borradores: a {fechaCorta(c27.revisado)} no habíamos encontrado los textos definitivos en el BOE. Tienes las cifras y una calculadora en <a href="/guias/factura-luz-enero-2027/">qué cambia en la factura en enero de 2027</a>.
+      {en2027 ? 'Los de esta página se aplican desde el 1 de enero.' : 'Se aplican desde el 1 de enero y esta página los mostrará ese día.'} Los peajes de la 2.0TD bajan de media un {num1(Math.abs(c27.peajesMedia.variacionPct))}&nbsp;%
+      (<a href={reg27.peajes.url} rel="nofollow">resolución de la CNMC</a>) y los cargos, un {num1(bajaCargos)}&nbsp;% (<a href={reg27.cargos.url} rel="nofollow">{reg27.cargos.norma}</a>).
+      Tienes las cifras y una calculadora en <a href="/guias/factura-luz-enero-2027/">qué cambia en la factura en enero de 2027</a>.
     </p>
   </section>
 

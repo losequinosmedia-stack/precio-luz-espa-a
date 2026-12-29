@@ -2,9 +2,10 @@
 import Base from '../../../layouts/Base.astro';
 import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
-import datos from '../../../data/factura-luz.json';
+import luzBase from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
+import { datosLuz } from '../../../lib/luz.mjs';
 import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
 import { formatoKwh } from '../../../lib/precios.mjs';
 import { factura, mediasPorPeriodo, potenciaPvpc, repartoFactura, ahorros, PERIODOS } from '../../../lib/factura.mjs';
@@ -12,10 +13,13 @@ import { grafo, faqPage } from '../../../lib/seo.mjs';
 
 // FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
 const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const datos = datosLuz(luzBase, hoy);
 const { dias, dia } = diaReferencia(hoy);
 const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
 const pvpc = { potencia: potenciaPvpc(datos), energia: mediasPorPeriodo(ventana, cal) };
 const caducado = hoy > datos.vigencia.hasta;
+// En enero la media de energía mezcla días de dos años, con peajes distintos dentro del precio.
+const cruzaAnio = ventana[0].fecha < datos.vigencia.desde;
 const { impuestoElectrico: ie, iva, bonoSocial: bs, contador: ct } = datos;
 
 // Ejemplo editable: no representa un consumo medio oficial.
@@ -93,6 +97,8 @@ const jsonLd = grafo({
     <p class="nota">Usa el PVPC medio del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}. Cada línea se redondea por separado, así que la suma puede variar un céntimo.</p>
   </section>
 
+  {cruzaAnio && <p class="nota">La potencia va con los peajes y cargos de {datos.anio}. La energía es una media de los últimos {ventana.length} días, y los días de {datos.anio - 1} llevan los peajes y cargos de ese año, algo más altos.</p>}
+
   <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
 
   <section class="explicacion">
@@ -118,7 +124,7 @@ const jsonLd = grafo({
     <h2>Fuentes</h2>
     <p class="nota">
       Energía: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Horarios: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC</a>.
-      Potencia: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
+      Potencia en {datos.anio}: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
       Bono social: <a href={bs.url} rel="nofollow">{bs.norma}</a>. Contador: <a href={ct.url} rel="nofollow">{ct.norma}</a>.
       Impuestos: <a href={ie.url} rel="nofollow">{ie.norma}</a>, y <a href={iva.url} rel="nofollow">{iva.norma}</a>. Revisado el {fechaCorta(datos.revisado)}.
     </p>

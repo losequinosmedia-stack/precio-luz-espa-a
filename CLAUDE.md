@@ -16,7 +16,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
-- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `coche.mjs`, `gas.mjs`, `seo.mjs`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `luz.mjs`, `coche.mjs`, `gas.mjs`, `seo.mjs`.
 - `src/secciones.mjs`: lista única de páginas. Alimenta el pie, las migas, los índices `/calculadoras/`, `/guias/` y `/gas/` y el sitemap. Toda página nueva se añade aquí.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
@@ -31,8 +31,8 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - `butano.json`: con cada resolución del BOE (tercer martes de enero, marzo, mayo, julio, septiembre y noviembre). Revisar también el impuesto sobre hidrocarburos.
 - `tur-gas.json`: cada trimestre (1 de enero, abril, julio y octubre), añadir la resolución del BOE a `revisiones` con su deuda acumulada si la publica. Revisar IVA e impuesto sobre hidrocarburos.
 - `bono-social.json`: cuando venza o se prorrogue el descuento reforzado (campo `hasta`) y si cambia el IPREM.
-- `factura-luz.json`: cada enero, peajes (CNMC), cargos y bono social (órdenes TED) y el campo `vigencia`; IVA e impuesto eléctrico si cambia la norma. Pasada la vigencia, el comparador avisa solo.
-- `cambios-2027.json`: al publicarse en el BOE los peajes y cargos de 2027, poner las cifras y los enlaces definitivos, `estado: "aprobado"` y la fecha, a la vez que `factura-luz.json` (las pruebas comprueban que coincidan). `antes` guarda los de 2026 y no se toca.
+- `factura-luz.json`: cada diciembre, cuando salgan en el BOE, añadir a `regulados` los peajes (CNMC) y cargos (orden TED) del año siguiente sin borrar los anteriores. `src/lib/luz.mjs` elige los del día, así que se pueden cargar antes del 1 de enero. Revisar también bono social, IVA e impuesto eléctrico. Pasado el último año cargado, las páginas avisan solas.
+- `cambios-2027.json`: fechas y contexto de la guía de enero de 2027 (las cifras están en `factura-luz.json`).
 - `periodos-2td.json`: cada otoño, festivos nacionales de fecha fija del año siguiente (calendario laboral del BOE).
 - `canarias.json`: tipo del IGIC de la luz, cada enero.
 - `cnmc-consumidores.json`: cuando la CNMC publique nuevos informes de cambios de compañía (cada trimestre), consentimiento y reclamaciones (cada año).
