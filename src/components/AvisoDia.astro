@@ -1,0 +1,39 @@
+---
+// Aviso para el rato entre la medianoche y la reconstrucción del sitio, o si esta se retrasa.
+// Los textos se generan aquí; el script solo muestra el que corresponde al reloj del visitante.
+// Al pasar a "mañana", todo elemento con data-si-manana cambia su texto por el de ese atributo.
+import { fechaLarga, fechaSinDia } from '../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto } from '../lib/precios.mjs';
+interface Props {
+  dia: any;
+  manana?: any;
+  zona?: 'Europe/Madrid' | 'Atlantic/Canary';
+  /** Qué contiene la página cuando "mañana" ya es hoy. */
+  detalle?: string;
+  /** Para páginas que ya cambian de día por su cuenta: solo avisa si los precios están atrasados. */
+  soloAtraso?: boolean;
+}
+const { dia, manana, soloAtraso = false, zona = 'Europe/Madrid', detalle = `Lo que esta página llama hoy es del ${fechaSinDia(dia.fecha)} hasta que se actualice, en unos minutos.` } = Astro.props;
+const r = manana && resumenDia(prepararHoras(manana.horas));
+---
+<div id="aviso-dia" class="aviso" role="status" data-dia={dia.fecha} data-manana={manana?.fecha} data-zona={zona} hidden>
+  {manana && !soloAtraso && (
+    <p data-caso="manana" hidden>
+      Ya es {fechaLarga(manana.fecha)}. La luz cuesta hoy de media <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong>; la hora más barata es de {franjaTexto(r.min.hora)} y la más cara, de {franjaTexto(r.max.hora)}. {detalle}
+    </p>
+  )}
+  <p data-caso="atrasada" hidden>Estos precios son del {fechaLarga(dia.fecha)}. Todavía no hemos podido publicar los de hoy.</p>
+  <p data-caso="antes" hidden>En Canarias todavía no ha empezado el {fechaLarga(dia.fecha)}. Los precios de esta página se aplican desde la medianoche canaria.</p>
+</div>
+<script>
+  const caja = document.getElementById('aviso-dia')!;
+  const { dia, manana, zona } = caja.dataset;
+  const ahora = new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const caso = ahora === dia ? '' : ahora === manana ? 'manana' : ahora > dia! ? 'atrasada' : 'antes';
+  const texto = caso && caja.querySelector<HTMLElement>(`[data-caso="${caso}"]`);
+  if (texto) {
+    texto.hidden = false;
+    caja.hidden = false;
+    if (caso === 'manana') document.querySelectorAll<HTMLElement>('[data-si-manana]').forEach((e) => { e.textContent = e.dataset.siManana!; });
+  }
+</script>

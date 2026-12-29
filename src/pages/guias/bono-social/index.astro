@@ -1,0 +1,212 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import datos from '../../../data/bono-social.json';
+import pvpc from '../../../data/pvpc-condiciones.json';
+import { fechaMadrid, fechaSinDia, fechaCorta } from '../../../lib/fechas.mjs';
+import { descuentoVigente, limitesRenta } from '../../../lib/bono-social.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const d = descuentoVigente(datos.descuentos, hoy);
+const { ordinario, extraordinario } = datos.descuentos;
+const reforzado = d.tipo === 'extraordinario';
+const garantia = hoy <= datos.garantiaSuministro.hasta;
+const iprem = datos.iprem14.eurAnuales;
+const m = datos.multiplicadores;
+const pct = (v) => `${v.toLocaleString('es-ES')} %`;
+const eur = (v) => `${v.toLocaleString('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' })} €`;
+const kwh = (v) => v.toLocaleString('es-ES', { useGrouping: 'always' });
+
+const hogares = [
+  { texto: 'Una persona', adultos: 1, menores: 0 },
+  { texto: 'Dos adultos', adultos: 2, menores: 0 },
+  { texto: 'Dos adultos y un menor', adultos: 2, menores: 1 },
+  { texto: 'Dos adultos y dos menores', adultos: 2, menores: 2 },
+].map((h) => ({ ...h, general: limitesRenta(h, iprem, m), especial: limitesRenta({ ...h, circunstancia: true }, iprem, m) }));
+
+const titulo = 'Bono social de la luz: requisitos, renta y descuento';
+const descripcion = `Bono social de la luz: descuento del ${pct(d.vulnerable)} o del ${pct(d.severo)}${reforzado ? ` hasta el ${fechaSinDia(extraordinario.hasta)}` : ''}. Calcula tu límite de renta y mira cómo pedirlo.`;
+
+const preguntas = [
+  { p: '¿Necesito tener la tarifa PVPC?', r: 'Sí. El bono social solo se aplica con el PVPC, en una comercializadora de referencia. Si estás en el mercado libre, la solicitud del bono incluye el cambio de contrato a PVPC.' },
+  { p: '¿Quién tiene derecho sin mirar la renta?', r: `Las familias numerosas, los hogares que cobran el Ingreso Mínimo Vital y los pensionistas con la pensión mínima de jubilación o incapacidad permanente que no tengan otros ingresos de más de ${datos.pensionistaOtrosIngresosMax} € al año. Para el descuento más alto sí se comprueba la renta.` },
+  { p: '¿Desde cuándo se aplica?', r: 'Desde el primer día del ciclo de facturación en el que la comercializadora recibe la solicitud completa. Lo verás en la factura siguiente o, si se emite antes de 15 días hábiles, en la posterior.' },
+  { p: '¿Cuánto dura?', r: `${datos.aniosVigencia === 2 ? 'Dos' : datos.aniosVigencia} años, prorrogables. En las familias numerosas dura mientras el título esté en vigor. Si dejas de cumplir los requisitos, se pierde.` },
+  { p: '¿Qué pasa si gasto más del límite de kWh?', r: 'Lo que pase del límite se cobra al precio normal del PVPC. Lo que no gastes en un periodo se suma a los siguientes, durante doce meses.' },
+  { p: '¿Qué renta se tiene en cuenta?', r: 'La suma de la base imponible general y del ahorro de todos los miembros del hogar, en la última declaración de la renta que conste en Hacienda. Si no declaras, se usan los datos de ingresos que tenga Hacienda.' },
+  { p: '¿El contrato tiene que estar a mi nombre?', r: 'Sí, y ser el de tu vivienda habitual. Si no lo está, puedes pedir el cambio de titular a la vez que el bono social.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+const cliente = { iprem, m, d: { vulnerable: d.vulnerable, severo: d.severo } };
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Bono social de la luz: quién puede pedirlo y cuánto descuenta</h1>
+
+  <div class="resumen resumen-dos">
+    <div class="dato">
+      <p class="dato-titulo">Consumidor vulnerable</p>
+      <p class="dato-valor cifra">{pct(d.vulnerable)}</p>
+      <p class="dato-extra">de descuento sobre el PVPC</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Vulnerable severo</p>
+      <p class="dato-valor cifra">{pct(d.severo)}</p>
+      <p class="dato-extra">de descuento sobre el PVPC</p>
+    </div>
+  </div>
+
+  {reforzado ? (
+    <div class="aviso" style="margin-top:1rem">
+      <p>
+        <strong>Prorrogado hasta el {fechaSinDia(extraordinario.hasta)}.</strong> El BOE del 22 de diciembre de 2026 mantiene un mes más los descuentos
+        reforzados (<a href={extraordinario.url} rel="nofollow">{extraordinario.norma}</a>). Después, si no hay otra prórroga, vuelven al
+        {' '}{pct(ordinario.vulnerable)} y al {pct(ordinario.severo)}.
+      </p>
+      <p class="nota">Es un real decreto-ley: el Congreso tiene que convalidarlo para que siga en vigor.</p>
+    </div>
+  ) : (
+    <p>Son los porcentajes ordinarios. Los reforzados, del {pct(extraordinario.vulnerable)} y del {pct(extraordinario.severo)}, se aplicaron hasta el {fechaSinDia(extraordinario.hasta)}.</p>
+  )}
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Calcula tu límite de renta</h2>
+    <form id="calc-bono" class="calc-form" novalidate>
+      <label>Adultos en casa
+        <input type="number" name="adultos" inputmode="numeric" min="1" max="15" step="1" value="1" />
+      </label>
+      <label>Menores
+        <input type="number" name="menores" inputmode="numeric" min="0" max="15" step="1" value="0" />
+      </label>
+      <label>Renta anual del hogar
+        <span class="campo"><input type="number" name="renta" inputmode="numeric" min="0" step="1" placeholder="Opcional" /><span>€</span></span>
+      </label>
+      <fieldset class="casillas">
+        <legend>Marca lo que se cumpla</legend>
+        <label><input type="checkbox" name="circunstancia" /><span>Discapacidad del 33 % o más, dependencia de grado II o III, electrodependencia, víctima de violencia de género o de terrorismo, o un solo progenitor con algún menor</span></label>
+        <label><input type="checkbox" name="familiaNumerosa" /><span>Título de familia numerosa en vigor</span></label>
+        <label><input type="checkbox" name="pensionistaMinima" /><span>Todos los que tienen ingresos cobran la pensión mínima de jubilación o incapacidad permanente, con otros ingresos de {datos.pensionistaOtrosIngresosMax} € al año como máximo</span></label>
+        <label><input type="checkbox" name="imv" /><span>Alguien cobra el Ingreso Mínimo Vital</span></label>
+      </fieldset>
+    </form>
+    <div id="bono-resultado" class="calc-resultado" aria-live="polite">
+      <p class="nota">Con una persona sola, el límite es de {eur(hogares[0].general.vulnerable)} al año. Sin JavaScript puedes usar la tabla de abajo.</p>
+    </div>
+    <p class="nota">Orientativo. Los datos no salen de tu navegador. Quien decide es la comercializadora, después de comprobar los requisitos.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section aria-labelledby="renta-titulo">
+    <h2 id="renta-titulo">Límites de renta por hogar</h2>
+    <p>
+      Se calculan sobre el IPREM de 14 pagas, {eur(iprem)} al año: {m.base.toLocaleString('es-ES')} veces para una persona, {m.adultoAdicional.toLocaleString('es-ES')} más por cada adulto
+      adicional y {m.menor.toLocaleString('es-ES')} más por cada menor. Con una circunstancia especial se suma {m.circunstancia} vez más.
+    </p>
+    <table class="horas">
+      <thead><tr><th scope="col">Hogar</th><th scope="col" class="num">Vulnerable</th><th scope="col" class="num">Severo</th></tr></thead>
+      <tbody>
+        {hogares.map((h) => (
+          <>
+            <tr><td>{h.texto}</td><td class="num cifra">{eur(h.general.vulnerable)}</td><td class="num cifra">{eur(h.general.severo)}</td></tr>
+            <tr><td class="nota">con circunstancia especial</td><td class="num cifra">{eur(h.especial.vulnerable)}</td><td class="num cifra">{eur(h.especial.severo)}</td></tr>
+          </>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">
+      Ejemplo: dos adultos y un menor suman {m.base.toLocaleString('es-ES')} + {m.adultoAdicional.toLocaleString('es-ES')} + {m.menor.toLocaleString('es-ES')} = {hogares[2].general.veces.toLocaleString('es-ES')} veces {eur(iprem)}, es decir, {eur(hogares[2].general.vulnerable)}.
+      Una familia numerosa es vulnerable severa si su renta no pasa de {eur(m.severoFamiliaNumerosa * iprem)}; un pensionista con la mínima, si no pasa de {eur(m.severoPensionista * iprem)}.
+    </p>
+  </section>
+
+  <section aria-labelledby="kwh-titulo">
+    <h2 id="kwh-titulo">A cuántos kWh se aplica</h2>
+    <p>El descuento cubre toda la potencia contratada, pero la energía solo hasta un límite anual que depende del hogar.</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Hogar</th><th scope="col" class="num">kWh al año</th></tr></thead>
+      <tbody>{datos.limitesKwhAnuales.map((l) => <tr><td>{l.hogar}</td><td class="num cifra">{kwh(l.kwh)}</td></tr>)}</tbody>
+    </table>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cómo pedirlo</h2>
+    <ol>
+      <li>Elige una comercializadora de referencia. Tienes la lista con sus teléfonos más abajo.</li>
+      <li>Rellena su modelo de solicitud. Está en su web y en sus oficinas, si las tiene.</li>
+      <li>Adjunta el DNI o NIE y el certificado de empadronamiento de todos los miembros del hogar, y el libro de familia o los certificados del Registro Civil. Si procede, añade el título de familia numerosa o el certificado de la circunstancia especial.</li>
+      <li>Envíala por teléfono, web, correo electrónico, correo postal, fax o en la oficina. Los mayores de 14 años del hogar tienen que dar su consentimiento.</li>
+      <li>Tienen que contestarte en {datos.diasHabilesRespuesta} días hábiles como máximo desde que reciben la solicitud completa y, si la deniegan, decirte por qué.</li>
+    </ol>
+  </section>
+  <table class="horas">
+    <thead><tr><th scope="col">Comercializadora de referencia</th><th scope="col">Teléfono</th></tr></thead>
+    <tbody>
+      {pvpc.comercializadoras.map((c) => (
+        <tr><td>{c.nombre}{c.ambito && ` (solo ${c.ambito})`}</td><td class="num"><a href={`tel:+34${c.telefono.replaceAll(' ', '')}`}>{c.telefono}</a></td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="nota">Lista del <a href={pvpc.fuenteComercializadoras} rel="nofollow">Ministerio para la Transición Ecológica</a>, consultada el {fechaCorta(pvpc.revisado)}. No tenemos relación con estas empresas ni cobramos por incluirlas.</p>
+
+  {garantia && (
+    <section class="explicacion">
+      <h2>No te pueden cortar la luz</h2>
+      <p>
+        Hasta el {fechaSinDia(datos.garantiaSuministro.hasta)} sigue la garantía de suministro de agua y energía para los consumidores vulnerables, vulnerables severos o en riesgo de
+        exclusión social (<a href={datos.garantiaSuministro.url} rel="nofollow">{datos.garantiaSuministro.norma}</a>).
+      </p>
+    </section>
+  )}
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Requisitos, límites y plazos: <a href={datos.url} rel="nofollow">Real Decreto 897/2017, BOE</a>. Descuentos: <a href={d.url} rel="nofollow">{d.norma}</a>.
+      IPREM: <a href={datos.iprem14.url} rel="nofollow">{datos.iprem14.norma}</a>; el Ministerio usa esa cifra en sus <a href={datos.faqMiteco} rel="nofollow">preguntas frecuentes</a>, de donde salen también la documentación y la renta que se mira.
+      Revisado el {fechaCorta(datos.revisado)}.
+    </p>
+    <p>El bono se descuenta del PVPC: mira <a href="/pvpc/">qué es y cuánto cuesta hoy</a> o <a href="/">el precio de la luz por horas</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-bono" set:html={JSON.stringify(cliente)} />
+  <script>
+    import { limitesRenta, categoria } from '../../../lib/bono-social.mjs';
+    const { iprem, m, d } = JSON.parse(document.getElementById('datos-bono')!.textContent!);
+    const form = document.getElementById('calc-bono') as HTMLFormElement;
+    const salida = document.getElementById('bono-resultado')!;
+    const eur = (v: number) => `${v.toLocaleString('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' } as any)} €`;
+    const pct = (v: number) => `${v.toLocaleString('es-ES')} %`;
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+
+    function calcular() {
+      const adultos = Number(campo('adultos').value);
+      const menores = Number(campo('menores').value);
+      if (campo('adultos').value === '' || campo('menores').value === '' || !Number.isInteger(adultos) || adultos < 1 || adultos > 15 || !Number.isInteger(menores) || menores < 0 || menores > 15) {
+        salida.innerHTML = '<p class="nota">Escribe cuántos adultos (al menos uno) y menores viven en casa.</p>';
+        return;
+      }
+      const hogar = { adultos, menores, circunstancia: campo('circunstancia').checked, familiaNumerosa: campo('familiaNumerosa').checked, pensionistaMinima: campo('pensionistaMinima').checked, imv: campo('imv').checked };
+      const l = limitesRenta(hogar, iprem, m);
+      const sinRenta = hogar.familiaNumerosa || hogar.pensionistaMinima || hogar.imv;
+      const severo = Math.max(l.severo, hogar.familiaNumerosa ? m.severoFamiliaNumerosa * iprem : 0, hogar.pensionistaMinima ? m.severoPensionista * iprem : 0);
+      let html = `<ul class="calc-lista"><li><span>Vulnerable, ${pct(d.vulnerable)} de descuento</span><strong class="cifra">${sinRenta ? 'sin límite de renta' : `hasta ${eur(l.vulnerable)}`}</strong></li>`
+        + `<li><span>Vulnerable severo, ${pct(d.severo)} de descuento</span><strong class="cifra">hasta ${eur(severo)}</strong></li></ul>`;
+      const texto = campo('renta').value;
+      if (texto !== '' && Number(texto) >= 0) {
+        const c = categoria(hogar, Number(texto), iprem, m);
+        html += c === 'severo' ? `<p>Con esa renta cumplirías los requisitos de <strong>vulnerable severo</strong>: ${pct(d.severo)} de descuento.</p>`
+          : c === 'vulnerable' ? `<p>Con esa renta cumplirías los requisitos de <strong>vulnerable</strong>: ${pct(d.vulnerable)} de descuento.</p>`
+          : `<p>Con esa renta pasas el límite de tu hogar en <strong class="cifra">${eur(Number(texto) - l.vulnerable)}</strong>.</p>`;
+      }
+      salida.innerHTML = html;
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

@@ -1,0 +1,197 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Preguntas from '../../../components/Preguntas.astro';
+import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
+import datos from '../../../data/factura-luz.json';
+import etiqueta from '../../../data/etiqueta-energetica.json';
+import { diaReferencia } from '../../../lib/datos.mjs';
+import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
+import { mediaDiaria } from '../../../lib/precios.mjs';
+import { conImpuestosLuz } from '../../../lib/factura.mjs';
+import { refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../../../lib/aparatos.mjs';
+import { grafo, faqPage } from '../../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const { dias, dia } = diaReferencia(hoy);
+const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
+const media = ventana.reduce((s, d) => s + mediaDiaria(d.horas), 0) / ventana.length;
+// Precio con impuestos, redondeado como se escribe en la calculadora.
+const precio = Math.round(conImpuestosLuz(media, datos) * 1000) / 1000;
+
+const num = (v, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+const dos = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = (v) => `${dos(v)} €`;
+
+// Tamaños de la tabla: elegidos por nosotros para comparar clases, no son datos de un modelo.
+const tam = { lavadora: 8, lavavajillas: 14, secadora: 8, horno: 70 };
+const ref = { lavadora: refLavadora(tam.lavadora), lavavajillas: refLavavajillas(tam.lavavajillas), secadora: refSecadora(tam.secadora) };
+const maximo = (aparato, clase) => maxClase(ref[aparato], etiqueta[aparato].limites[clase]);
+const clases = Object.keys(etiqueta.lavadora.limites);
+const hornoA = maxClase(refHorno(tam.horno), etiqueta.horno.limites.A);
+const cien = (aparato, clase) => Math.round(maximo(aparato, clase) * 100);
+
+// Puntos de partida de la calculadora: el máximo de la clase C (A en el horno); el resto, ejemplos.
+const aparatos = [
+  { id: 'nevera', nombre: 'Nevera o congelador', modo: 'anio', valor: 200, uso: 0, etiqueta: 'Consumo de la etiqueta', unidad: 'kWh/año', max: 2000 },
+  { id: 'lavadora', nombre: 'Lavadora', modo: 'cien', valor: cien('lavadora', 'C'), uso: 4, etiqueta: 'Consumo de la etiqueta', unidad: 'kWh/100 ciclos', max: 1000 },
+  { id: 'lavavajillas', nombre: 'Lavavajillas', modo: 'cien', valor: cien('lavavajillas', 'C'), uso: 5, etiqueta: 'Consumo de la etiqueta', unidad: 'kWh/100 ciclos', max: 1000 },
+  { id: 'secadora', nombre: 'Secadora', modo: 'cien', valor: cien('secadora', 'C'), uso: 3, etiqueta: 'Consumo de la etiqueta', unidad: 'kWh/100 ciclos', max: 1000 },
+  { id: 'horno', nombre: 'Horno', modo: 'ciclo', valor: Math.round(hornoA * 100) / 100, uso: 3, etiqueta: 'Consumo de la etiqueta', unidad: 'kWh/ciclo', max: 10 },
+  { id: 'otro', nombre: 'Otro: deshumidificador, vitro, televisor', modo: 'vatios', valor: 300, uso: 4, etiqueta: 'Potencia', unidad: 'W', max: 15000 },
+];
+const inicial = aparatos[0];
+const cIni = consumoAparato(inicial.modo, inicial.valor, inicial.uso);
+const usosAnio = 200;
+const difLavadora = (maximo('lavadora', 'E') - maximo('lavadora', 'A')) * usosAnio;
+const difSecadora = (maximo('secadora', 'E') - maximo('secadora', 'A')) * usosAnio;
+const neveras = [100, 150, 200, 250, 300];
+
+const titulo = 'Cuánto consume una nevera, lavadora y otros aparatos';
+const descripcion = 'Calcula cuánto consume tu nevera, lavadora, lavavajillas, secadora u horno con el dato de su etiqueta energética y cuánto te cuesta al mes y al año.';
+const preguntas = [
+  { p: '¿Cuánto consume una nevera?', r: `Lo dice su etiqueta, en kWh al año. Una de 200 kWh cuesta ${eur(200 * precio)} al año y ${eur((200 * precio) / 12)} al mes a ${num(precio, 3)} €/kWh con impuestos. La tuya puede gastar más si está junto a una fuente de calor o la abres mucho.` },
+  { p: '¿Cuánto consume una lavadora por lavado?', r: `Con la etiqueta actual, una de ${tam.lavadora} kg de clase C gasta como mucho ${dos(maximo('lavadora', 'C'))} kWh por lavado en el programa eco 40-60, que son ${eur(maximo('lavadora', 'C') * precio)}. Los programas de agua más caliente gastan más.` },
+  { p: '¿Cuánto consume un horno?', r: `En la etiqueta, un horno eléctrico de ${tam.horno} litros de clase A gasta hasta ${dos(hornoA)} kWh por ciclo de prueba, unos ${eur(hornoA * precio)}. Hornear más tiempo o más caliente sube el gasto.` },
+  { p: '¿Y una vitrocerámica o un deshumidificador?', r: 'No llevan una etiqueta con su consumo por uso. Multiplica la potencia en vatios por las horas y divide entre 1.000. Será un máximo, porque la mayoría se apagan y se encienden solos.' },
+  { p: '¿Qué aparato gasta más en casa?', r: 'Depende de cuántas veces lo uses. La nevera gasta poco cada hora, pero está encendida todo el año; la secadora gasta más en cada ciclo. Pon los tuyos en la calculadora y compara el total anual.' },
+  { p: '¿Sale a cuenta poner la lavadora de noche?', r: 'Solo si tu tarifa cambia de precio según la hora, como el PVPC. Y no siempre es de noche: mira cada día cuáles son las horas baratas.' },
+];
+const jsonLd = grafo({
+  '@type': 'WebApplication',
+  name: 'Calculadora de consumo de electrodomésticos',
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Navegador web',
+  inLanguage: 'es-ES',
+  isAccessibleForFree: true,
+}, faqPage(preguntas));
+const { lavadora: lv, lavavajillas: lj, secadora: sc, horno: hn, frigorifico: fr } = etiqueta;
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Cuánto consumen la nevera, la lavadora y otros aparatos</h1>
+  <p>El dato está en la etiqueta energética de cada aparato. Escríbelo aquí y verás lo que te cuesta por uso, al mes y al año, con impuestos.</p>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Calcula el tuyo</h2>
+    <form id="calc-aparato" class="calc-form" novalidate>
+      <label>Aparato
+        <select name="aparato">{aparatos.map((a) => <option value={a.id}>{a.nombre}</option>)}</select>
+      </label>
+      <label><span id="valor-texto">{inicial.etiqueta}</span> <span class="campo"><input type="number" name="valor" inputmode="decimal" min="0" max={inicial.max} step="any" value={inicial.valor} /><span id="valor-unidad">{inicial.unidad}</span></span></label>
+      <label id="uso-campo" hidden><span id="uso-texto">Usos por semana</span> <input type="number" name="uso" inputmode="decimal" min="0" max="50" step="any" value="4" /></label>
+      <label>Precio con impuestos <span class="campo"><input type="number" name="precio" inputmode="decimal" min="0" max="5" step="any" value={precio} /><span>€/kWh</span></span></label>
+    </form>
+    <div id="aparato-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista">
+        <li><span>Al mes</span><strong class="cifra">{eur((cIni.anio * precio) / 12)}</strong></li>
+        <li><span>Al año: {num(cIni.anio, 0)} kWh</span><strong class="cifra">{eur(cIni.anio * precio)}</strong></li>
+      </ul>
+    </div>
+    <p class="nota">
+      El precio de partida es la media del PVPC de los últimos {ventana.length} días con impuestos; si tienes otra tarifa, pon el tuyo. Los consumos y usos escritos son ejemplos: cámbialos por los de tu casa.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras la calculadora." alto="100px" />
+
+  <section aria-labelledby="clases-titulo">
+    <h2 id="clases-titulo">Consumo máximo por uso según la clase</h2>
+    <p>Kilovatios hora por ciclo en el programa eco, que es el que mide la etiqueta:</p>
+    <table class="horas">
+      <thead><tr><th scope="col">Clase</th><th scope="col" class="num">Lavadora<br />{tam.lavadora} kg</th><th scope="col" class="num">Lavavajillas<br />{tam.lavavajillas} cub.</th><th scope="col" class="num">Secadora<br />{tam.secadora} kg</th></tr></thead>
+      <tbody>
+        {clases.map((c) => (
+          <tr><td>{c}</td>{['lavadora', 'lavavajillas', 'secadora'].map((a) => <td class="num cifra">{dos(maximo(a, c))}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">Por encima del límite de la F, la clase es la G. El consumo de la lavadora es una media de carga completa, media y un cuarto de carga; el de la secadora, de carga completa y parcial. Las secadoras vendidas antes de julio de 2025 pueden llevar la etiqueta antigua, de A+++ a D, que no se compara con esta.</p>
+    <p>
+      Con {usosAnio} usos al año, entre una lavadora en el límite de la clase A y otra en el de la E hay {num(difLavadora, 0)} kWh, {eur(difLavadora * precio)} a {num(precio, 3)} €/kWh.
+      En la secadora la diferencia es mayor: {num(difSecadora, 0)} kWh, {eur(difSecadora * precio)}.
+    </p>
+  </section>
+
+  <section aria-labelledby="nevera-titulo">
+    <h2 id="nevera-titulo">Lo que cuesta una nevera al año</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Etiqueta</th><th scope="col" class="num">Al mes</th><th scope="col" class="num">Al año</th></tr></thead>
+      <tbody>{neveras.map((k) => <tr><td class="cifra">{k} kWh/año</td><td class="num cifra">{eur((k * precio) / 12)}</td><td class="num cifra">{eur(k * precio)}</td></tr>)}</tbody>
+    </table>
+    <p class="nota">A {num(precio, 3)} €/kWh, con impuestos. La clase de una nevera depende de su tamaño y sus compartimentos, así que una grande de buena clase puede gastar más que una pequeña de peor clase: compara los kWh.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Cómo leer cada etiqueta</h2>
+    <ul>
+      <li><strong>Nevera y congelador:</strong> kWh al año, encendidos siempre.</li>
+      <li><strong>Lavadora, lavavajillas y secadora:</strong> kWh por cada 100 ciclos en el programa eco. Divide entre 100 para saber el de un uso.</li>
+      <li><strong>Horno:</strong> kWh por ciclo, medido calentando una carga de prueba.</li>
+      <li><strong>Sin etiqueta de consumo:</strong> vatios por horas entre 1.000. Un aparato de 300 W encendido 4 horas gasta 1,2 kWh.</li>
+    </ul>
+    <h2>Lo que más cambia el gasto</h2>
+    <ul>
+      <li><strong>El programa.</strong> El consumo de la etiqueta es el del eco. Con agua más caliente se gasta más.</li>
+      <li><strong>La carga.</strong> Dos lavados a medias suelen gastar más que uno lleno.</li>
+      <li><strong>La hora,</strong> si tienes PVPC. Consulta <a href="/horas-mas-baratas-luz/">las horas más baratas de hoy</a> antes de programarlo. La nevera no se puede mover: paga el precio medio de todas las horas.</li>
+    </ul>
+  </section>
+
+  <EspacioAfiliado titulo="medidores de consumo" detalle="Enchufes con medidor y programadores. Precio solo si lo da el programa." programa="Amazon Afiliados España (pendiente de alta)" />
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Etiquetas y límites de cada clase: <a href={lv.url} rel="nofollow">lavadoras</a>, <a href={lj.url} rel="nofollow">lavavajillas</a>, <a href={sc.url} rel="nofollow">secadoras</a>,
+      {' '}<a href={hn.url} rel="nofollow">hornos</a> y <a href={fr.url} rel="nofollow">neveras y congeladores</a>, reglamentos europeos en el BOE, revisados el {fechaCorta(etiqueta.revisado)}.
+      Los consumos máximos son cálculos nuestros con las fórmulas de esos reglamentos; en las secadoras, las que no son de ventilación. Los tamaños, usos y vatios de los ejemplos son supuestos.
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>. Impuestos: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>,
+      y <a href={datos.iva.url} rel="nofollow">{datos.iva.norma}</a>, revisados el {fechaCorta(datos.revisado)}.
+    </p>
+    <p>Para el verano, mira <a href="/calculadoras/consumo-aire-acondicionado/">cuánto consume un aire acondicionado</a>. Si tienes coche eléctrico, <a href="/calculadoras/cargar-coche-electrico/">cuánto cuesta cargarlo</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-aparatos" set:html={JSON.stringify(aparatos)} />
+  <script>
+    import { consumoAparato } from '../../../lib/aparatos.mjs';
+    const aparatos = JSON.parse(document.getElementById('datos-aparatos')!.textContent!);
+    const form = document.getElementById('calc-aparato') as HTMLFormElement;
+    const salida = document.getElementById('aparato-resultado')!;
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const poner = (id: string, t: string) => { document.getElementById(id)!.textContent = t; };
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    const num = (v: number, d: number) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+    const actual = () => aparatos.find((a: any) => a.id === campo('aparato').value);
+
+    function preparar(conValores: boolean) {
+      const a = actual();
+      poner('valor-texto', a.etiqueta); poner('valor-unidad', a.unidad);
+      poner('uso-texto', a.modo === 'vatios' ? 'Horas al día' : 'Usos por semana');
+      document.getElementById('uso-campo')!.hidden = a.modo === 'anio';
+      campo('valor').max = String(a.max);
+      campo('uso').max = a.modo === 'vatios' ? '24' : '50';
+      if (conValores) { campo('valor').value = String(a.valor); campo('uso').value = String(a.uso); }
+    }
+    function calcular() {
+      const a = actual();
+      const nombres = ['valor', 'precio', ...(a.modo === 'anio' ? [] : ['uso'])];
+      if (nombres.some((n) => campo(n).value === '' || !campo(n).validity.valid)) {
+        salida.innerHTML = `<p class="nota">Revisa los datos: hasta ${num(a.max, 0)} ${a.unidad}, ${a.modo === 'anio' ? '' : a.modo === 'vatios' ? 'hasta 24 horas al día, ' : 'hasta 50 usos por semana, '}y precio de 0 a 5 €/kWh.</p>`;
+        return;
+      }
+      const precio = Number(campo('precio').value);
+      const c = consumoAparato(a.modo, Number(campo('valor').value), Number(campo('uso').value));
+      salida.innerHTML = '<ul class="calc-lista">'
+        + (c.porUso === null ? '' : `<li><span>${a.modo === 'vatios' ? 'Al día' : 'Cada uso'}: ${num(c.porUso, 2)} kWh</span><strong class="cifra">${eur(c.porUso * precio)}</strong></li>`)
+        + `<li><span>Al mes</span><strong class="cifra">${eur((c.anio * precio) / 12)}</strong></li>`
+        + `<li><span>Al año: ${num(c.anio, 0)} kWh</span><strong class="cifra">${eur(c.anio * precio)}</strong></li></ul>`;
+    }
+    campo('aparato').addEventListener('change', () => { preparar(true); calcular(); });
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    preparar(false); calcular();
+  </script>
+</Base>

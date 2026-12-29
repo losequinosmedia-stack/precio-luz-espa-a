@@ -42,7 +42,10 @@ async function descargarDia(fecha) {
 async function main() {
   await mkdir(CARPETA, { recursive: true });
   const hoy = fechaMadrid();
-  const dias = [hoy, sumarDias(hoy, 1)];
+  // Uso: node scripts/descargar-pvpc.mjs [díasAtrás]  (por defecto, solo hoy y mañana)
+  const atras = Math.max(0, Math.min(60, Number(process.argv[2]) || 0));
+  const dias = [];
+  for (let i = atras; i >= -1; i--) dias.push(sumarDias(hoy, -i));
   let guardados = 0;
   for (const fecha of dias) {
     try {

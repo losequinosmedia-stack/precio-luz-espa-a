@@ -1,0 +1,28 @@
+{
+  "fuente": "CNMC, notas de prensa sobre sus informes de supervisión",
+  "url": "https://www.cnmc.es/prensa/inf-comercializadoras-energia-20260729",
+  "revisado": "2026-12-27",
+  "cambios": {
+    "diasMedios": 5,
+    "datosHasta": "septiembre de 2025",
+    "informe": "IS/DE/014/25",
+    "url": "https://www.cnmc.es/prensa/inf-comercializadoras-energia-20260729"
+  },
+  "consentimiento": {
+    "pctConCarencias": 9.4,
+    "muestra": 7270,
+    "periodo": "entre julio de 2023 y diciembre de 2024",
+    "ambito": "electricidad y gas",
+    "informe": "IS/DE/020/24",
+    "url": "https://www.cnmc.es/prensa/cambios-comercializador-20261214"
+  },
+  "reclamaciones": {
+    "anio": 2024,
+    "clientesElectricidad": 968000,
+    "pctFavorableCompania": 38,
+    "pctFavorableJunta": 80,
+    "nota": "La CNMC da la cifra de las Juntas Arbitrales como «casi 80 %» y para electricidad y gas en conjunto.",
+    "informe": "IS/DE/017/25",
+    "url": "https://www.cnmc.es/prensa/reclamaciones-consumidores-energia-20260428"
+  }
+}

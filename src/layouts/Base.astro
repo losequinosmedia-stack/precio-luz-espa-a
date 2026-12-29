@@ -1,36 +1,103 @@
 ---
 import '../styles/global.css';
 import { SITIO, LANZADO } from '../config.mjs';
+import Marca from '../components/Marca.astro';
+import { SECCIONES, PAGINAS, migas } from '../secciones.mjs';
 
 interface Props {
   titulo: string;
   descripcion: string;
   jsonLd?: object;
+  /** Páginas que nunca se indexan, como la de error. */
+  noindex?: boolean;
 }
-const { titulo, descripcion, jsonLd } = Astro.props;
+const { titulo, descripcion, jsonLd, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imagen = new URL('/compartir.png', Astro.site).href;
+const menu = [
+  { href: '/', texto: 'Hoy' },
+  { href: '/precio-luz-manana/', texto: 'Mañana' },
+  { href: '/precio-luz-por-horas/', texto: 'Por horas' },
+  { href: '/precio-kwh-hoy/', texto: 'kWh hoy' },
+  { href: '/pvpc/', texto: 'PVPC' },
+  ...Object.values(SECCIONES),
+];
+const pie = [
+  { nombre: 'Precio de la luz', bloque: 'precio' },
+  { nombre: 'Calculadoras', bloque: 'calculadoras' },
+  { nombre: 'Guías', bloque: 'guias' },
+  { nombre: 'Gas y butano', bloque: 'gas' },
+  { nombre: 'Este sitio', bloque: 'legal' },
+].map((c) => ({ ...c, enlaces: PAGINAS.filter((p) => p.bloque === c.bloque) }));
+const ruta = Astro.url.pathname;
+const camino = migas(ruta);
+const migasJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: camino.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.texto, item: new URL(m.href, Astro.site).href })),
+};
+// Sección activa del menú: la propia página o el índice del que cuelga.
+const actual = (href) => (ruta === href ? 'page' : href !== '/' && ruta.startsWith(href) ? 'true' : undefined);
 ---
 <!doctype html>
 <html lang={SITIO.idioma}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F5F2E9" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
-    <link rel="canonical" href={canonical} />
-    {!LANZADO && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content={SITIO.nombre} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Precio de la luz por horas, calculadoras y guías" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {(!LANZADO || noindex) && <meta name="robots" content="noindex, nofollow" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {camino.length > 1 && <script type="application/ld+json" set:html={JSON.stringify(migasJsonLd)} />}
   </head>
   <body>
     <header class="sitio">
-      <div class="contenedor"><a href="/">{SITIO.nombre}</a></div>
+      <div class="contenedor">
+        <a class="marca" href="/"><Marca />{SITIO.nombre}</a>
+        <nav class="principal" aria-label="Principal">
+          {menu.map((m) => (
+            <a href={m.href} aria-current={actual(m.href)}>{m.texto}</a>
+          ))}
+        </nav>
+      </div>
     </header>
     <main class="contenedor">
+      {camino.length > 1 && (
+        <nav class="migas" aria-label="Estás en">
+          <ol>
+            {camino.map((m, i) => (
+              <li>{i < camino.length - 1 ? <a href={m.href}>{m.texto}</a> : <span aria-current="page">{m.texto}</span>}</li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <slot />
     </main>
     <footer class="sitio">
       <div class="contenedor">
         <p>Datos de precios: Red Eléctrica de España. Este sitio no está vinculado a Red Eléctrica ni a ninguna comercializadora.</p>
+        <nav class="mapa" aria-label="Todas las páginas">
+          {pie.map((c) => (
+            <div>
+              <p class="mapa-titulo">{c.nombre}</p>
+              <ul>{c.enlaces.map((e) => <li><a href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>{e.texto}</a></li>)}</ul>
+            </div>
+          ))}
+        </nav>
       </div>
     </footer>
   </body>

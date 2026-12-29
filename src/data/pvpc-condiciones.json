@@ -1,0 +1,45 @@
+{
+  "fuente": "BOE, Real Decreto 216/2014 (texto consolidado); MITECO, comercializadoras de referencia",
+  "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-3376",
+  "revisado": "2026-12-22",
+  "potenciaMaxKw": 10,
+  "pesoMercadoDiario": 45,
+  "pesoMercadoPlazo": 55,
+  "fuenteComercializadoras": "https://www.miteco.gob.es/en/energia/pobreza-energetica/pe-001/preguntas-frecuentes-bono-social.html",
+  "comercializadoras": [
+    {
+      "nombre": "Energía XXI Comercializadora de Referencia, S.L.",
+      "telefono": "800 760 333"
+    },
+    {
+      "nombre": "Curenergía Comercializador de Último Recurso, S.A.U.",
+      "telefono": "900 200 708"
+    },
+    {
+      "nombre": "Comercializadora Regulada, Gas & Power, S.A.",
+      "telefono": "900 100 502"
+    },
+    {
+      "nombre": "Baser Comercializadora de Referencia, S.A.",
+      "telefono": "900 902 947"
+    },
+    {
+      "nombre": "Régsiti Comercializadora Regulada, S.L.U.",
+      "telefono": "900 101 005"
+    },
+    {
+      "nombre": "Comercializador de Referencia Energético, S.L.U.",
+      "telefono": "900 814 023"
+    },
+    {
+      "nombre": "Teramelcor, S.L.",
+      "telefono": "800 007 943",
+      "ambito": "Melilla"
+    },
+    {
+      "nombre": "Energía Ceuta XXI Comercializadora de Referencia, S.A.",
+      "telefono": "900 103 306",
+      "ambito": "Ceuta"
+    }
+  ]
+}
