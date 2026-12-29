@@ -32,7 +32,7 @@ export const PAGINAS = [
   { href: '/guias/bono-social/', texto: 'Bono social', seccion: 'guias', bloque: 'guias',
     pregunta: '¿Me corresponde un descuento?', resumen: 'Límites de renta según tu hogar, cuánto descuenta, hasta cuántos kWh y cómo pedirlo.' },
   { href: '/guias/factura-luz-enero-2027/', texto: 'Cambios de enero de 2027', seccion: 'guias', bloque: 'guias',
-    pregunta: '¿Qué cambia en mi factura en enero de 2027?', resumen: 'Peajes, cargos, impuestos, bono social y gas: qué está aprobado, qué es una propuesta y cuánto se nota en tu recibo.' },
+    pregunta: '¿Qué cambia en mi factura en enero de 2027?', resumen: 'Peajes, cargos, impuestos, bono social y gas: las cifras aprobadas y cuánto se nota en tu recibo.' },
   { href: '/guias/tarifa-2-0td/', texto: 'Tarifa 2.0TD', seccion: 'guias', bloque: 'guias',
     pregunta: '¿Qué horas son punta, llano y valle?', resumen: 'Los horarios, los peajes y cargos de cada periodo y en qué se diferencia del PVPC.' },
   { href: '/guias/iva-luz/', texto: 'IVA de la luz', seccion: 'guias', bloque: 'guias',

@@ -3,12 +3,13 @@ import Base from '../../../layouts/Base.astro';
 import Preguntas from '../../../components/Preguntas.astro';
 import EspacioAnuncio from '../../../components/EspacioAnuncio.astro';
 import EspacioAfiliado from '../../../components/EspacioAfiliado.astro';
-import datos from '../../../data/factura-luz.json';
+import luzBase from '../../../data/factura-luz.json';
 import cal from '../../../data/periodos-2td.json';
 import cond from '../../../data/pvpc-condiciones.json';
 import c from '../../../data/cambio-comercializador.json';
 import cnmc from '../../../data/cnmc-consumidores.json';
 import { diaReferencia } from '../../../lib/datos.mjs';
+import { datosLuz } from '../../../lib/luz.mjs';
 import { fechaMadrid, fechaCorta } from '../../../lib/fechas.mjs';
 import { formatoKwh } from '../../../lib/precios.mjs';
 import { factura, mediasPorPeriodo, potenciaPvpc, PERIODOS } from '../../../lib/factura.mjs';
@@ -16,6 +17,7 @@ import { faqPage, grafo } from '../../../lib/seo.mjs';
 
 // FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
 const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const datos = datosLuz(luzBase, hoy);
 const { dias, dia } = diaReferencia(hoy);
 const ventana = dias.filter((d) => d.fecha <= dia.fecha).slice(-30);
 const pvpc = { potencia: potenciaPvpc(datos), energia: mediasPorPeriodo(ventana, cal) };
@@ -135,7 +137,7 @@ const jsonLd = grafo(faqPage(preguntas));
   <section class="explicacion">
     <h2>Fuentes</h2>
     <p class="nota">
-      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Potencia: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
+      Precio: <a href={dia.url} rel="nofollow">Red Eléctrica, REData</a>. Potencia en {datos.anio}: <a href={datos.peajePotencia.url} rel="nofollow">peajes</a>, <a href={datos.cargoPotencia.url} rel="nofollow">cargos</a> y <a href={datos.comercializacionPvpc.url} rel="nofollow">comercialización</a>.
       Impuestos: <a href={datos.impuestoElectrico.url} rel="nofollow">{datos.impuestoElectrico.norma}</a>, y <a href={datos.iva.url} rel="nofollow">{datos.iva.norma}</a>, revisados el {fechaCorta(datos.revisado)}.
       Derechos y contenido del contrato: <a href={c.url} rel="nofollow">{c.norma}</a>, artículos 6, 28, 30 y 55, revisado el {fechaCorta(c.revisado)}.
       Comercializadoras de referencia: <a href={cond.fuenteComercializadoras} rel="nofollow">Ministerio para la Transición Ecológica</a>.

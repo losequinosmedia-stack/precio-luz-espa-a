@@ -10,6 +10,7 @@ import {
 import { sinImpuestos, conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../src/lib/butano.mjs';
 import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-social.mjs';
 import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros, cambioRegulado } from '../src/lib/factura.mjs';
+import { datosLuz } from '../src/lib/luz.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
 import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
@@ -153,7 +154,8 @@ prueba('descuentoVigente vuelve al ordinario al terminar la prórroga', () => {
 });
 
 // Factura 2.0 TD. Periodos cotejados con el peaje por hora que publica ESIOS (archivo 70) los días 5, 8 y 23/12/2026.
-const luz = await leer('factura-luz.json');
+const luzBase = await leer('factura-luz.json');
+const luz = datosLuz(luzBase, '2026-12-23'); // las pruebas de factura usan los precios de 2026
 const cal = await leer('periodos-2td.json');
 const casi = (a, b, margen = 1e-6) => assert.ok(Math.abs(a - b) < margen, `${a} no es ${b}`);
 prueba('periodoEnergia: laborable, fin de semana y festivo nacional', () => {
@@ -364,18 +366,33 @@ prueba('cambioRegulado suma un año de potencia y energía y separa peajes de ca
   assert.equal(cambioRegulado(uso, antes, { peajes: cero, cargos: cero }, { impuestoElectrico: { tipo: 0 }, iva: { tipo: 10 } }).total, -251.02);
   assert.throws(() => cambioRegulado({ ...uso, kw: { punta: -1, valle: 0 } }, antes, antes, sinImp));
 });
-// Las cifras de partida y las de 2027 tienen que coincidir con las de factura-luz.json en el año que esta tenga cargado.
-const leerDato = async (n) => JSON.parse(await readFile(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'));
-const [luzDatos, c27Datos] = [await leerDato('factura-luz'), await leerDato('cambios-2027')];
-prueba('cambios-2027.json coincide con los peajes y cargos de factura-luz.json', () => {
-  const anio = Number(luzDatos.vigencia.desde.slice(0, 4));
-  if (anio > 2027) return;
-  if (anio === 2027) assert.equal(c27Datos.estado, 'aprobado', 'factura-luz.json ya es de 2027: pasa cambios-2027.json a aprobado');
-  const x = anio === 2027 ? c27Datos : c27Datos.antes;
-  for (const [n, k] of [['peajes', 'peaje'], ['cargos', 'cargo']]) {
-    for (const p of ['punta', 'valle']) assert.equal(x[n].potencia[p], luzDatos[`${k}Potencia`][p], `${n}, potencia ${p}`);
-    for (const p of ['punta', 'llano', 'valle']) assert.equal(x[n].energia[p], luzDatos[`${k}Energia`][p], `${n}, energía ${p}`);
-  }
+prueba('regulados de factura-luz.json: años seguidos, completos y con enlace al BOE', () => {
+  luzBase.regulados.forEach((r, i) => {
+    assert.deepEqual([r.desde, r.hasta], [`${r.anio}-01-01`, `${r.anio}-12-31`]);
+    if (i) assert.equal(sumarDias(luzBase.regulados[i - 1].hasta, 1), r.desde);
+    for (const x of [r.peajes, r.cargos]) {
+      assert.ok(/^https:\/\/www\.boe\.es\//.test(x.url), `${r.anio}`);
+      assert.ok(x.potencia.punta > x.potencia.valle && x.potencia.valle > 0, `${r.anio}, potencia`);
+      assert.ok(x.energia.punta > x.energia.llano && x.energia.llano > x.energia.valle && x.energia.valle > 0, `${r.anio}, energía`);
+    }
+  });
+});
+prueba('datosLuz cambia de peajes y cargos el 1 de enero', () => {
+  const a = datosLuz(luzBase, '2026-12-31');
+  const b = datosLuz(luzBase, '2027-01-01');
+  assert.deepEqual([a.anio, b.anio, datosLuz(luzBase, '2028-01-05').anio], [2026, 2027, 2027]);
+  // 2027, sumado a mano con el BOE: 23,054645 + 4,194775 y 0,030961 + 0,061581.
+  casi(b.peajePotencia.punta + b.cargoPotencia.punta, 27.24942);
+  casi(b.peajeEnergia.punta + b.cargoEnergia.punta, 0.092542);
+  casi(a.peajePotencia.punta + a.cargoPotencia.punta, 27.704413);
+  assert.throws(() => datosLuz(luzBase, '2025-12-31'));
+});
+prueba('de 2026 a 2027 con 4 kW y 250 kWh al mes, hecho a mano', () => {
+  // Peajes: 4 × (−0,270307 − 0,012482) + 12 × (70 × −0,0023 + 60 × −0,001212 + 120 × −0,000006) = −3,944436.
+  // Cargos: 4 × (−0,184686 − 0,011878) + 12 × (70 × −0,002711 + 60 × −0,000542 + 120 × −0,000136) = −3,649576.
+  const [a, b] = luzBase.regulados;
+  const r = cambioRegulado({ kw: { punta: 4, valle: 4 }, kwhMes: { punta: 70, llano: 60, valle: 120 } }, a, b, luzBase);
+  assert.deepEqual([r.peajes, r.cargos], [-3.94, -3.65]);
 });
 const archivos = await jsonsDe(new URL('../src/data/', import.meta.url).pathname);
 const contenidos = new Map(await Promise.all(archivos.map(async (a) => [a, await readFile(a, 'utf8')])));
