@@ -27,8 +27,15 @@ export function costeAnualTur(kwhAnio, i, revision, eurGj, iva) {
   return { fijo: cent(fijo), variable: cent(variable), hidrocarburos: cent(hidrocarburos), iva: cent((base * iva) / 100), total: cent(base * (1 + iva / 100)) };
 }
 
-/** Lo aplazado que se paga al dejar la TUR, con IVA y sin el coste financiero. */
-export function deudaSalida(kwh, deudaCtsKwh, iva) {
-  if (!Number.isFinite(kwh) || kwh < 0) throw new RangeError('consumo no válido');
-  return cent(((kwh * deudaCtsKwh) / 100) * (1 + iva / 100));
+/** Variación en % de un precio respecto a otro. */
+export const variacionPct = (antes, despues) => (despues / antes - 1) * 100;
+
+/**
+ * Lo aplazado que se paga al dejar la TUR, con IVA. Cada trimestre tiene su deuda por kWh:
+ * kwh y ctsKwh son listas en el mismo orden.
+ */
+export function deudaSalida(kwh, ctsKwh, iva) {
+  if (kwh.length !== ctsKwh.length || kwh.some((v) => !Number.isFinite(v) || v < 0)) throw new RangeError('consumo no válido');
+  const base = kwh.reduce((s, v, i) => s + (v * ctsKwh[i]) / 100, 0);
+  return cent(base * (1 + iva / 100));
 }

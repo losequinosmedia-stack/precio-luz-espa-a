@@ -1,7 +1,7 @@
 {
   "fuente": "BOE, resoluciones de la Dirección General de Política Energética y Minas sobre la tarifa de último recurso de gas natural",
-  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20389",
-  "revisado": "2026-12-24",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27477",
+  "revisado": "2026-12-30",
   "limiteKwhAnio": 50000,
   "tramos": [
     { "nombre": "TUR.1", "hastaKwh": 5000 },
@@ -32,7 +32,25 @@
       "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-20389",
       "fijoEurMes": [3.83, 8.17, 19.32],
       "variableCtsKwh": [5.25259, 5.042762, 4.698799],
-      "deudaCtsKwh": 2.051412
+      "materiaPrima": { "aplicado": 3.574741, "formula": 5.626153 },
+      "deuda": {
+        "costeFinancieroIncluido": false,
+        "trimestres": [{ "desde": "2026-10-01", "ctsKwh": 2.051412 }]
+      }
+    },
+    {
+      "desde": "2027-01-01",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27477",
+      "fijoEurMes": [3.82, 8.15, 19.28],
+      "variableCtsKwh": [5.792174, 5.582347, 5.238384],
+      "materiaPrima": { "aplicado": 4.110952, "formula": 5.86809 },
+      "deuda": {
+        "costeFinancieroIncluido": true,
+        "trimestres": [
+          { "desde": "2026-10-01", "ctsKwh": 2.0677 },
+          { "desde": "2027-01-01", "ctsKwh": 1.757138 }
+        ]
+      }
     }
   ],
   "limiteMateriaPrima": {
@@ -44,7 +62,11 @@
   "hidrocarburos": {
     "eurGigajulio": 0.65,
     "norma": "Ley 38/1992, artículo 50, epígrafe 1.10.1",
-    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a50"
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741#a50",
+    "enero2027": {
+      "norma": "Real Decreto-ley 49/2026, artículo 1",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787"
+    }
   },
   "iva": {
     "tipo": 21,
