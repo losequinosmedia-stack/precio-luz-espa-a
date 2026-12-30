@@ -18,6 +18,8 @@ const bombona = Math.max(...impuestoVigente(butano.hidrocarburos, hoy).eurTonela
 const t = precioVigente(tur.revisiones, hoy);
 const revB = siguienteRevision(b.desde);
 const revT = siguienteTrimestre(t.desde);
+// Revisión de la TUR ya publicada que todavía no se aplica.
+const proximaTur = tur.revisiones.find((r) => r.desde > hoy);
 const kg = butano.envaseKg.toLocaleString('es-ES');
 const proxima = (f) => (hoy >= f ? `Tocaba el ${fechaSinDia(f)}; precio nuevo pendiente de incorporar` : fechaSinDia(f));
 
@@ -47,7 +49,7 @@ const descripcion = `Precios regulados del gas en casa: bombona de butano de ${k
       ))}
     </tbody>
   </table>
-  <p class="nota">Sin impuestos, desde el {fechaSinDia(t.desde)}. Próxima revisión: {proxima(revT).replace(/^T/, 't')}.</p>
+  <p class="nota">Sin impuestos, desde el {fechaSinDia(t.desde)}. Próxima revisión: {proxima(revT).replace(/^T/, 't')}{proximaTur && <>, ya publicada: <a href="/gas/tarifa-tur-gas/#proxima">mira los precios nuevos</a></>}.</p>
 
   <section class="explicacion">
     <h2>Cuál te afecta</h2>

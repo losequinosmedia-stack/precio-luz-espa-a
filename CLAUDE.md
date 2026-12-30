@@ -29,7 +29,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Datos que se actualizan a mano
 - `butano.json`: con cada resolución del BOE (tercer martes de enero, marzo, mayo, julio, septiembre y noviembre). Revisar también el impuesto sobre hidrocarburos.
-- `tur-gas.json`: cada trimestre (1 de enero, abril, julio y octubre), añadir la resolución del BOE a `revisiones` con su deuda acumulada si la publica. Revisar IVA e impuesto sobre hidrocarburos.
+- `tur-gas.json`: cada trimestre (1 de enero, abril, julio y octubre), añadir la resolución del BOE a `revisiones` sin borrar las anteriores; se puede cargar antes de que entre en vigor y la página la anuncia sola. Si la publica, añadir también el coste de la materia prima y la deuda por trimestre (`deuda.trimestres`). Revisar IVA e impuesto sobre hidrocarburos.
 - `bono-social.json`: cuando venza o se prorrogue el descuento reforzado (campo `hasta`) y si cambia el IPREM.
 - `factura-luz.json`: cada diciembre, cuando salgan en el BOE, añadir a `regulados` los peajes (CNMC) y cargos (orden TED) del año siguiente sin borrar los anteriores. `src/lib/luz.mjs` elige los del día, así que se pueden cargar antes del 1 de enero. Revisar también bono social, IVA e impuesto eléctrico. Pasado el último año cargado, las páginas avisan solas.
 - `cambios-2027.json`: fechas y contexto de la guía de enero de 2027 (las cifras están en `factura-luz.json`).
@@ -47,6 +47,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - GitHub: `CF_DEPLOY_HOOK` (URL del deploy hook de Cloudflare Pages). Más adelante, `ESIOS_TOKEN` si se usa ESIOS.
 
 ## Pendientes conocidos
+- Archivo histórico: REData rechaza las consultas de varios días desde el entorno (30/12/2026). Hay precios por horas desde el 19/11/2026. No insistir: decidirlo con el dueño (autorización de REE o token de ESIOS).
 - Autorización escrita de Red Eléctrica para uso comercial de sus datos: necesaria antes del lanzamiento.
 - REData no da precio separado para Canarias ni Baleares (comprobado el 23/12/2026): ESIOS publica uno común con la península.
 - Gasóleo de calefacción: la fuente oficial (Boletín Petrolero de la Comisión Europea, `energy.ec.europa.eu`) está bloqueada en el entorno.

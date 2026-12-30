@@ -13,6 +13,7 @@ import { cambioRegulado, PERIODOS } from '../../../lib/factura.mjs';
 import { reguladoVigente } from '../../../lib/luz.mjs';
 import { tramoVigente } from '../../../lib/impuestos.mjs';
 import { precioVigente, siguienteRevision } from '../../../lib/butano.mjs';
+import { costeAnualTur, tramoTur, variacionPct } from '../../../lib/gas.mjs';
 import { grafo, faqPage } from '../../../lib/seo.mjs';
 
 // FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
@@ -40,6 +41,12 @@ const mayus = (p) => p[0].toUpperCase() + p.slice(1);
 const ejemplo = { kw: { punta: 4, valle: 4 }, kwhMes: { punta: 70, llano: 60, valle: 120 } };
 const r = cambioRegulado(ejemplo, actual, nuevo, luzBase);
 const kwhEjemplo = PERIODOS.reduce((s, p) => s + ejemplo.kwhMes[p], 0);
+// Gas: la TUR de octubre de 2026 frente a la de enero de 2027, con el ejemplo de la página de la TUR.
+const [turAntes, turNueva] = ['2026-10-01', c27.vigor].map((f) => tur.revisiones.find((x) => x.desde === f));
+const kwhGas = 8000;
+const iGas = tramoTur(kwhGas, tur.tramos);
+const [gasAntes, gasNuevo] = [turAntes, turNueva].map((x) => costeAnualTur(kwhGas, iGas, x, tur.hidrocarburos.eurGigajulio, tur.iva.tipo).total);
+const subeGas = variacionPct(turAntes.variableCtsKwh[iGas], turNueva.variableCtsKwh[iGas]).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ahorro = (v) => (v <= 0 ? `${eur(-v)} menos` : `${eur(v)} más`);
 const cambios = [
   { que: 'Peajes', estado: 'Aprobado', texto: `Bajan un ${bajaPeajes} de media en los hogares.` },
@@ -137,7 +144,7 @@ const jsonLd = grafo({
 
     <h2>Si también tienes gas</h2>
     <ul>
-      <li><strong>Gas natural con TUR.</strong> Se revisa el 1 de enero. El coste del gas que entra en la tarifa puede subir un {tur.limiteMateriaPrima.eneroPct}&nbsp;% como máximo (<a href={tur.limiteMateriaPrima.url} rel="nofollow">{tur.limiteMateriaPrima.norma}</a>). Precios en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>.</li>
+      <li><strong>Gas natural con TUR.</strong> Sube el 1 de enero: el kWh de la {tur.tramos[iGas].nombre}, un {subeGas}&nbsp;% (<a href={turNueva.url} rel="nofollow">BOE</a>). Con {kwhGas.toLocaleString('es-ES', { useGrouping: 'always' })} kWh al año son {eur(gasNuevo - gasAntes)} más, con impuestos, si el precio durara doce meses. Tramos y calculadora en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>.</li>
       <li><strong>Bombona de butano.</strong> No cambia el 1 de enero. La siguiente revisión es el {fechaSinDia(revButano)}. Precio en <a href="/gas/bombona-butano/">la bombona de butano</a>.</li>
     </ul>
 

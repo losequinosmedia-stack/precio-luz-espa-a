@@ -12,7 +12,7 @@ import { descuentoVigente, limitesRenta, categoria } from '../src/lib/bono-socia
 import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factura, esLaborable, repartoFactura, ahorros, cambioRegulado } from '../src/lib/factura.mjs';
 import { datosLuz } from '../src/lib/luz.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
-import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida } from '../src/lib/gas.mjs';
+import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida, variacionPct } from '../src/lib/gas.mjs';
 import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
 import { topePenalizacion } from '../src/lib/contrato.mjs';
 import { tramoVigente, desglosarIva } from '../src/lib/impuestos.mjs';
@@ -255,7 +255,17 @@ prueba('TUR: 8.000 kWh con la tarifa de octubre de 2026, hecho a mano', () => {
   // Fijo 98,04; gas 403,42096; hidrocarburos 18,72; base 520,18096; IVA 109,238; total 629,42.
   const c = costeAnualTur(8000, 1, tur.revisiones.find((r) => r.desde === '2026-10-01'), 0.65, 21);
   assert.deepEqual(c, { fijo: 98.04, variable: 403.42, hidrocarburos: 18.72, iva: 109.24, total: 629.42 });
-  assert.equal(deudaSalida(3000, 2.051412, 21), 74.47);
+  assert.equal(deudaSalida([3000], [2.051412], 21), 74.47);
+});
+prueba('TUR: 8.000 kWh con la tarifa de enero de 2027 y salida con dos trimestres, hecho a mano', () => {
+  // Fijo 97,80; gas 446,58776; hidrocarburos 18,72; base 563,10776; IVA 118,25263; total 681,36.
+  const c = costeAnualTur(8000, 1, tur.revisiones.find((r) => r.desde === '2027-01-01'), 0.65, 21);
+  assert.deepEqual(c, { fijo: 97.8, variable: 446.59, hidrocarburos: 18.72, iva: 118.25, total: 681.36 });
+  // (1.000 × 2,0677 + 2.000 × 1,757138) / 100 = 55,81976; con IVA, 67,54.
+  assert.equal(deudaSalida([1000, 2000], [2.0677, 1.757138], 21), 67.54);
+  assert.throws(() => deudaSalida([1000], [2.0677, 1.757138], 21));
+  assert.throws(() => deudaSalida([NaN], [2.0677], 21));
+  casi(variacionPct(5.042762, 5.582347), 10.7002, 1e-3);
 });
 prueba('tur-gas.json: revisiones trimestrales, en orden y completas', () => {
   tur.revisiones.forEach((r, i) => {
@@ -264,7 +274,17 @@ prueba('tur-gas.json: revisiones trimestrales, en orden y completas', () => {
     assert.equal(r.variableCtsKwh.length, tur.tramos.length);
     assert.ok(r.variableCtsKwh.every((v) => v > 1 && v < 30), r.desde);
     if (i) assert.equal(siguienteTrimestre(tur.revisiones[i - 1].desde), r.desde);
+    if (r.deuda) {
+      // El último trimestre es el de la propia revisión, y su deuda es lo que falta para llegar a la fórmula.
+      const { trimestres } = r.deuda;
+      trimestres.forEach((t, j) => { if (j) assert.equal(siguienteTrimestre(trimestres[j - 1].desde), t.desde); });
+      assert.equal(trimestres.at(-1).desde, r.desde);
+      casi(r.materiaPrima.formula - r.materiaPrima.aplicado, trimestres.at(-1).ctsKwh);
+    }
   });
+  // El coste del gas de enero de 2027 sube justo el máximo permitido.
+  const [oct, ene] = ['2026-10-01', '2027-01-01'].map((f) => tur.revisiones.find((r) => r.desde === f).materiaPrima.aplicado);
+  casi(variacionPct(oct, ene), tur.limiteMateriaPrima.eneroPct, 1e-4);
 });
 
 // Aparatos y etiqueta energética
