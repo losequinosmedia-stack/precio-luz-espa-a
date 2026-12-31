@@ -14,6 +14,7 @@ export const PAGINAS = [
   { href: '/horas-mas-baratas-luz/', texto: 'Horas más baratas', seccion: null, bloque: 'precio' },
   { href: '/precio-kwh-hoy/', texto: 'Precio del kWh', seccion: null, bloque: 'precio' },
   { href: '/pvpc/', texto: 'PVPC', seccion: null, bloque: 'precio' },
+  { href: '/precio-luz-por-meses/', texto: 'Precio por meses', seccion: null, bloque: 'precio' },
   { href: '/precio-luz-canarias/', texto: 'Canarias', seccion: null, bloque: 'precio' },
 
   { href: '/calculadoras/factura-luz/', texto: 'Factura de la luz', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'recibo',

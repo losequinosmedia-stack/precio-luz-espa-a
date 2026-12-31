@@ -18,6 +18,7 @@ import { topePenalizacion } from '../src/lib/contrato.mjs';
 import { tramoVigente, desglosarIva } from '../src/lib/impuestos.mjs';
 import { costeAnualPotencia, costeCambioPotencia } from '../src/lib/potencia.mjs';
 import { sumarDias, fechaLarga } from '../src/lib/fechas.mjs';
+import { diasDelMes, nombreMes, agruparMeses } from '../src/lib/meses.mjs';
 
 let fallos = 0;
 function prueba(nombre, fn) {
@@ -413,6 +414,24 @@ prueba('de 2026 a 2027 con 4 kW y 250 kWh al mes, hecho a mano', () => {
   const [a, b] = luzBase.regulados;
   const r = cambioRegulado({ kw: { punta: 4, valle: 4 }, kwhMes: { punta: 70, llano: 60, valle: 120 } }, a, b, luzBase);
   assert.deepEqual([r.peajes, r.cargos], [-3.94, -3.65]);
+});
+prueba('diasDelMes y nombreMes', () => {
+  assert.deepEqual(['2026-12', '2026-11', '2027-02', '2028-02'].map(diasDelMes), [31, 30, 28, 29]);
+  assert.equal(nombreMes('2026-12'), 'diciembre de 2026');
+});
+prueba('agruparMeses: medias, extremos y meses incompletos, hecho a mano', () => {
+  const dia = (fecha, precios) => ({ fecha, horas: precios.map((eurMWh, i) => ({ inicio: `${fecha}T${String(i).padStart(2, '0')}:00:00.000+01:00`, eurMWh })) });
+  const plano = (v) => Array(24).fill(v);
+  const conPico = plano(100); conPico[20] = 340; // media 110
+  const enero = Array.from({ length: 31 }, (_, i) => dia(`2027-01-${String(i + 1).padStart(2, '0')}`, plano(200)));
+  const [dic, ene] = agruparMeses([dia('2026-12-30', conPico), dia('2026-12-31', plano(50)), ...enero]);
+  assert.deepEqual([dic.mes, dic.completo, dic.total, dic.media], ['2026-12', false, 31, 0.08]); // (110 + 50) / 2
+  assert.deepEqual([dic.diaBarato.fecha, dic.diaCaro.fecha, dic.diaCaro.media], ['2026-12-31', '2026-12-30', 0.11]);
+  assert.deepEqual(dic.horaCara, { fecha: '2026-12-30', hora: '20', eurKwh: 0.34 });
+  assert.equal(dic.horaBarata.fecha, '2026-12-31');
+  assert.deepEqual([ene.completo, ene.media, ene.resumen.length], [true, 0.2, 31]);
+  // Un día de 25 horas pesa 25/49: (25 × 100 + 24 × 198) / 49 = 148.
+  assert.equal(agruparMeses([dia('2026-10-25', [...plano(100), 100]), dia('2026-10-26', plano(198))])[0].media, 0.148);
 });
 const archivos = await jsonsDe(new URL('../src/data/', import.meta.url).pathname);
 const contenidos = new Map(await Promise.all(archivos.map(async (a) => [a, await readFile(a, 'utf8')])));

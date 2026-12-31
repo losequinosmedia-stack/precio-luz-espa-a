@@ -16,7 +16,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
-- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `luz.mjs`, `coche.mjs`, `gas.mjs`, `seo.mjs`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `luz.mjs`, `coche.mjs`, `gas.mjs`, `meses.mjs`, `seo.mjs`.
 - `src/secciones.mjs`: lista única de páginas. Alimenta el pie, las migas, los índices `/calculadoras/`, `/guias/` y `/gas/` y el sitemap. Toda página nueva se añade aquí.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
@@ -47,7 +47,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - GitHub: `CF_DEPLOY_HOOK` (URL del deploy hook de Cloudflare Pages). Más adelante, `ESIOS_TOKEN` si se usa ESIOS.
 
 ## Pendientes conocidos
-- Archivo histórico: REData rechaza las consultas de varios días desde el entorno (30/12/2026). Hay precios por horas desde el 19/11/2026. No insistir: decidirlo con el dueño (autorización de REE o token de ESIOS).
+- Archivo histórico: `/precio-luz-por-meses/` detalla el último mes con todos sus días y suma los nuevos sola. Hay precios desde el 19/11/2026; REData rechaza las consultas de varios días desde el entorno (30/12/2026). No insistir: los meses anteriores dependen de la autorización de REE o del token de ESIOS.
 - Autorización escrita de Red Eléctrica para uso comercial de sus datos: necesaria antes del lanzamiento.
 - REData no da precio separado para Canarias ni Baleares (comprobado el 23/12/2026): ESIOS publica uno común con la península.
 - Gasóleo de calefacción: la fuente oficial (Boletín Petrolero de la Comisión Europea, `energy.ec.europa.eu`) está bloqueada en el entorno.
