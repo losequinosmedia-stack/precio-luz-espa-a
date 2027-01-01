@@ -14,6 +14,7 @@ import { datosLuz } from '../src/lib/luz.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida, variacionPct } from '../src/lib/gas.mjs';
 import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
+import { kwhPorKg, kwhCalefactor, costeCalor } from '../src/lib/calor.mjs';
 import { topePenalizacion } from '../src/lib/contrato.mjs';
 import { tramoVigente, desglosarIva } from '../src/lib/impuestos.mjs';
 import { costeAnualPotencia, costeCambioPotencia } from '../src/lib/potencia.mjs';
@@ -324,6 +325,20 @@ prueba('topePenalizacion: 3.000 kWh al año, 6 meses, 0,12 €/kWh y 5 %', () =>
   assert.equal(topePenalizacion(3000, 0.12, 6, 5), 9);
   assert.equal(topePenalizacion(3000, 0.12, 0, 5), 0);
   assert.throws(() => topePenalizacion(3000, 0.12, 13, 5));
+});
+
+// Calefacción
+prueba('calor: butano, calefactor y coste del kWh de calor, hechos a mano', () => {
+  casi(kwhPorKg(10700), 12.444, 0.001); // 10.700 × 4,1868 = 44.798,76 kJ
+  casi(kwhCalefactor(2000, 5), 10);
+  casi(kwhCalefactor(1500, 4, 50), 3);
+  assert.equal(kwhCalefactor(1000, 0), 0);
+  casi(costeCalor(0.24, 4), 0.06);
+  casi(costeCalor(0.086, 0.86), 0.1);
+  assert.throws(() => kwhCalefactor(2000, 5, 101));
+  assert.throws(() => kwhCalefactor(NaN, 5));
+  assert.throws(() => costeCalor(0.2, 0));
+  assert.throws(() => kwhPorKg(0));
 });
 
 // IVA de la luz

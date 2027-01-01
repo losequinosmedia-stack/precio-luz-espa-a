@@ -1,7 +1,7 @@
 {
   "fuente": "ESIOS (Red Eléctrica), archivo diario del PVPC; BOE, Ley 4/2012 de Canarias, artículo 52",
   "url": "https://api.esios.ree.es/archives/70/download_json?locale=es",
-  "revisado": "2026-12-23",
+  "revisado": "2027-01-01",
   "igic": {
     "tipo": 0,
     "potenciaMaxKw": 10,

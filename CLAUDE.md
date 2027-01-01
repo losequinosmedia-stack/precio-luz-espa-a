@@ -16,7 +16,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 
 ## Estructura
 - `src/data/`: un JSON por dato, siempre con `fuente`, `url` y `revisado`. El PVPC diario vive en `src/data/pvpc/AAAA-MM-DD.json`.
-- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `luz.mjs`, `coche.mjs`, `gas.mjs`, `meses.mjs`, `seo.mjs`.
+- `src/lib/`: cálculos puros (sin red ni archivos). `precios.mjs`, `fechas.mjs`, `butano.mjs`, `bono-social.mjs`, `factura.mjs`, `luz.mjs`, `coche.mjs`, `gas.mjs`, `meses.mjs`, `calor.mjs`, `seo.mjs`.
 - `src/secciones.mjs`: lista única de páginas. Alimenta el pie, las migas, los índices `/calculadoras/`, `/guias/` y `/gas/` y el sitemap. Toda página nueva se añade aquí.
 - `src/config.mjs`: nombre del sitio y bandera de lanzamiento (no son datos publicados).
 - `scripts/descargar-pvpc.mjs`: baja hoy y mañana desde REData (sin token).
@@ -36,6 +36,7 @@ Plan y registro de sesiones: doc "Plan del sitio del precio de la luz en España
 - `periodos-2td.json`: cada otoño, festivos nacionales de fecha fija del año siguiente (calendario laboral del BOE).
 - `canarias.json`: tipo del IGIC de la luz, cada enero.
 - `cnmc-consumidores.json`: cuando la CNMC publique nuevos informes de cambios de compañía (cada trimestre), consentimiento y reclamaciones (cada año).
+- `calefaccion.json`: si cambian los reglamentos europeos de diseño ecológico o la norma del butano. Los precios salen de `tur-gas.json`, `butano.json` y el PVPC.
 - `pvpc-condiciones.json`: cada enero, los pesos de la fórmula y la lista de comercializadoras de referencia.
 
 ## Comandos

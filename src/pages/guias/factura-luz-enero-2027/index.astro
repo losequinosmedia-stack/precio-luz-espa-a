@@ -63,7 +63,7 @@ const preguntas = [
   { p: '¿Baja el IVA de la luz en enero?', r: `No hay ninguna rebaja aprobada a ${fechaSinDia(ivaLuz.revisado)}. La luz sigue con el ${pct(iva.iva)} de IVA y el ${pct(iva.electrico)} de impuesto eléctrico.` },
   { p: '¿Se acaba el descuento reforzado del bono social?', r: `No el 31 de diciembre. El ${ext.norma.split(',')[0]} lo mantiene hasta el ${fechaSinDia(ext.hasta)}. Si no se vuelve a prorrogar, después se aplican los descuentos ordinarios: ${pct(ord.vulnerable)} para vulnerables y ${pct(ord.severo)} para vulnerables severos.` },
   { p: '¿Me bajarán el precio si estoy en el mercado libre?', r: 'Depende de tu contrato. Si factura los peajes y cargos aparte, el cambio pasa a tu recibo. Si tienes un precio cerrado que ya los incluye, mira qué dice sobre los cambios regulados.' },
-  { p: '¿Tengo que hacer algo?', r: 'No. Los peajes y cargos nuevos se aplican solos desde el 1 de enero de 2027. Si un recibo incluye días de los dos años, cada parte lleva sus precios.' },
+  { p: '¿Tengo que hacer algo?', r: 'No. La compañía aplica los peajes y cargos nuevos desde el 1 de enero de 2027. Si un recibo incluye días de los dos años, cada parte lleva sus precios.' },
 ];
 const jsonLd = grafo({
   '@type': 'WebApplication',
@@ -77,7 +77,7 @@ const jsonLd = grafo({
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Qué cambia en la factura de la luz en enero de 2027</h1>
   <p>
-    Los peajes y cargos, la parte del recibo que se fija por norma, bajan un poco. El IVA no cambia y el descuento
+    Los peajes y cargos, la parte del recibo que se fija por norma, {enVigor ? 'han bajado' : 'bajan'} un poco. El IVA no cambia y el descuento
     reforzado del bono social sigue hasta el {fechaSinDia(ext.hasta)}. Con {ejemplo.kw.punta} kW y {kwhEjemplo} kWh al mes, la diferencia es de <strong>{ahorro(r.total)} al año</strong>, con impuestos.
   </p>
   <p class="nota">Aprobado: los peajes y los cargos se publicaron en el BOE el {fechaSinDia(c27.publicado)}. {enVigor ? 'Se aplican desde el 1 de enero.' : 'Se aplican a partir del 1 de enero.'}</p>
@@ -144,8 +144,8 @@ const jsonLd = grafo({
 
     <h2>Si también tienes gas</h2>
     <ul>
-      <li><strong>Gas natural con TUR.</strong> Sube el 1 de enero: el kWh de la {tur.tramos[iGas].nombre}, un {subeGas}&nbsp;% (<a href={turNueva.url} rel="nofollow">BOE</a>). Con {kwhGas.toLocaleString('es-ES', { useGrouping: 'always' })} kWh al año son {eur(gasNuevo - gasAntes)} más, con impuestos, si el precio durara doce meses. Tramos y calculadora en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>.</li>
-      <li><strong>Bombona de butano.</strong> No cambia el 1 de enero. La siguiente revisión es el {fechaSinDia(revButano)}. Precio en <a href="/gas/bombona-butano/">la bombona de butano</a>.</li>
+      <li><strong>Gas natural con TUR.</strong> {enVigor ? 'Ha subido' : 'Sube'} el 1 de enero: el kWh de la {tur.tramos[iGas].nombre}, un {subeGas}&nbsp;% (<a href={turNueva.url} rel="nofollow">BOE</a>). Con {kwhGas.toLocaleString('es-ES', { useGrouping: 'always' })} kWh al año son {eur(gasNuevo - gasAntes)} más, con impuestos, si el precio durara doce meses. Tramos y calculadora en <a href="/gas/tarifa-tur-gas/">la tarifa TUR</a>.</li>
+      <li><strong>Bombona de butano.</strong> No {enVigor ? 'ha cambiado' : 'cambia'} el 1 de enero. La siguiente revisión es el {fechaSinDia(revButano)}. Precio en <a href="/gas/bombona-butano/">la bombona de butano</a>.</li>
     </ul>
 
     <h2>Lo que no se sabe todavía</h2>
