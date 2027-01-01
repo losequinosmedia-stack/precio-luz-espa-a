@@ -22,3 +22,13 @@ export function fechaLarga(fecha) {
     timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date(`${fecha}T12:00:00Z`));
 }
+
+/** "2026-12-19" -> "19 de diciembre de 2026" */
+export function fechaSinDia(fecha) {
+  return fechaLarga(fecha).replace(/^[^,]+, /, '');
+}
+
+/** "2026-12-19..." -> "19/12/2026" */
+export function fechaCorta(iso) {
+  return iso.slice(0, 10).split('-').reverse().join('/');
+}

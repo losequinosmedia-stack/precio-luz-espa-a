@@ -1,0 +1,18 @@
+{
+  "fuente": "BOE del 29/12/2026: peajes (Resolución de la CNMC) y cargos (Orden TED/1395/2026). Las cifras están en factura-luz.json",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-27419",
+  "revisado": "2026-12-29",
+  "publicado": "2026-12-29",
+  "vigor": "2027-01-01",
+  "peajesMedia": {
+    "variacionPct": -2.7,
+    "norma": "Memoria de la propuesta de peajes de 2027, CNMC (RAP/DE/009/26)",
+    "url": "https://www.cnmc.es/sites/default/files/editor_contenidos/Energia/Consulta%20Publica/2_RAP_DE_009_26_Memoria_peajes_TD_2027.pdf",
+    "nota": "Media de la tarifa 2.0TD según la memoria de la propuesta; los precios aprobados son los mismos que los propuestos."
+  },
+  "cargosPropuestos": {
+    "energiaPunta": 0.060668,
+    "norma": "Proyecto de orden de cargos del sistema eléctrico para 2027, MITECO",
+    "url": "https://www.miteco.gob.es/content/dam/miteco/es/energia/files-1/es-ES/Participacion/Documents/anexos/aeip-cargos-electricidad-2027/Propuesta%20de%20Orden%20cargos%20electricidad%202027.pdf"
+  }
+}

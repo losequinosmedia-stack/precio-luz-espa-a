@@ -1,0 +1,14 @@
+---
+// Identificación del titular para las páginas legales. Si faltan datos, lo dice en lugar de inventarlos.
+import { TITULAR, TITULAR_COMPLETO } from '../config.mjs';
+---
+{TITULAR_COMPLETO ? (
+  <ul>
+    <li>Titular: {TITULAR.nombre}</li>
+    <li>NIF: {TITULAR.nif}</li>
+    <li>Domicilio: {TITULAR.domicilio}</li>
+    <li>Correo: <a href={`mailto:${TITULAR.correo}`}>{TITULAR.correo}</a></li>
+  </ul>
+) : (
+  <p class="nota" role="status">Datos del titular pendientes de publicar. Se completarán antes de que el sitio abra al público.</p>
+)}

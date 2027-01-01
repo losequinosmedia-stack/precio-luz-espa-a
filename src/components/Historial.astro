@@ -1,0 +1,21 @@
+---
+// Media diaria de los últimos días disponibles, con su gráfico.
+import { mediaDiaria, formatoKwh } from '../lib/precios.mjs';
+import GraficoMedias from './GraficoMedias.astro';
+interface Props { dias: any[]; hasta: string }
+const { dias, hasta } = Astro.props;
+const serie = dias.filter((d) => d.fecha <= hasta).slice(-30).map((d) => ({ fecha: d.fecha, media: mediaDiaria(d.horas) }));
+const ultimo = serie.at(-1);
+const media30 = serie.reduce((t, s) => t + s.media, 0) / serie.length;
+---
+{serie.length > 2 && (
+  <section aria-labelledby="historial-titulo">
+    <h2 id="historial-titulo">Últimos {serie.length} días</h2>
+    <p>
+      La media de los últimos {serie.length} días es <strong class="cifra">{formatoKwh(media30)} €/kWh</strong>.
+      {ultimo.media < media30 ? ' Hoy está por debajo de esa media.' : ' Hoy está por encima de esa media.'}
+    </p>
+    <GraficoMedias serie={serie} />
+    <p>Cada mes, día a día, en <a href="/precio-luz-por-meses/">el precio de la luz por meses</a>.</p>
+  </section>
+)}

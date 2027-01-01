@@ -1,0 +1,67 @@
+---
+import Base from '../../layouts/Base.astro';
+import butano from '../../data/butano.json';
+import tur from '../../data/tur-gas.json';
+import { PAGINAS } from '../../secciones.mjs';
+import { listaDePaginas } from '../../lib/indices.mjs';
+import { fechaMadrid, fechaSinDia, fechaCorta } from '../../lib/fechas.mjs';
+import { conImpuestos, precioVigente, impuestoVigente, siguienteRevision } from '../../lib/butano.mjs';
+import { siguienteTrimestre } from '../../lib/gas.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const paginas = PAGINAS.filter((p) => p.seccion === 'gas');
+const num = (v, d = 2) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+const b = precioVigente(butano.precios, hoy);
+const bombona = Math.max(...impuestoVigente(butano.hidrocarburos, hoy).eurTonelada.map((t) => conImpuestos(b.ctsKg, butano.envaseKg, t, butano.iva.tipo)));
+const t = precioVigente(tur.revisiones, hoy);
+const revB = siguienteRevision(b.desde);
+const revT = siguienteTrimestre(t.desde);
+// Revisión de la TUR ya publicada que todavía no se aplica.
+const proximaTur = tur.revisiones.find((r) => r.desde > hoy);
+const kg = butano.envaseKg.toLocaleString('es-ES');
+const proxima = (f) => (hoy >= f ? `Tocaba el ${fechaSinDia(f)}; precio nuevo pendiente de incorporar` : fechaSinDia(f));
+
+const titulo = 'Precio del gas regulado: butano y tarifa TUR';
+const descripcion = `Precios regulados del gas en casa: bombona de butano de ${kg} kg, ${num(bombona)} € como máximo, y tarifa TUR de gas natural. Cuándo cambia cada uno.`;
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={listaDePaginas('Precio regulado del gas', paginas, Astro.site)}>
+  <h1>Precio del gas en casa: butano y gas natural</h1>
+  <p>El Gobierno fija dos precios de gas para hogares: el máximo de la bombona de butano y la tarifa TUR del gas canalizado. El resto de contratos son de precio libre.</p>
+
+  <h2><a href="/gas/bombona-butano/">Bombona de butano</a></h2>
+  <table class="horas">
+    <tbody>
+      <tr><th scope="row">Precio máximo, {kg} kg</th><td class="num cifra">{num(bombona)} €</td></tr>
+      <tr><th scope="row">En vigor desde</th><td class="num">{fechaSinDia(b.desde)}</td></tr>
+      <tr><th scope="row">Próxima revisión</th><td class="num ajusta">{proxima(revB)}</td></tr>
+    </tbody>
+  </table>
+  <p class="nota">Con impuestos y reparto a domicilio, en la península y Baleares.</p>
+
+  <h2><a href="/gas/tarifa-tur-gas/">Tarifa TUR de gas natural</a></h2>
+  <table class="horas">
+    <thead><tr><th scope="col">Consumo al año</th><th scope="col" class="num">Fijo, €/mes</th><th scope="col" class="num">Gas, cts. €/kWh</th></tr></thead>
+    <tbody>
+      {tur.tramos.map((x, i) => (
+        <tr><td>{x.nombre}, hasta {x.hastaKwh.toLocaleString('es-ES', { useGrouping: 'always' })} kWh</td><td class="num cifra">{num(t.fijoEurMes[i])}</td><td class="num cifra">{num(t.variableCtsKwh[i], 4)}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="nota">Sin impuestos, desde el {fechaSinDia(t.desde)}. Próxima revisión: {proxima(revT).replace(/^T/, 't')}{proximaTur && <>, ya publicada: <a href="/gas/tarifa-tur-gas/#proxima">mira los precios nuevos</a></>}.</p>
+
+  <section class="explicacion">
+    <h2>Cuál te afecta</h2>
+    <p>
+      Si compras bombonas naranjas de {kg} kg, la primera. Si te llega el gas por tubería, mira en la factura si tu contrato es de TUR: solo la venden las comercializadoras de último recurso.
+      Las bombonas ligeras, el propano envasado y los contratos de gas del mercado libre no tienen precio regulado, salvo alguna excepción que explicamos en la página del butano.
+    </p>
+    <p>La luz tiene su propia tarifa regulada, que cambia cada hora: <a href="/pvpc/">el PVPC</a>.</p>
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Butano: <a href={b.url} rel="nofollow">resolución en vigor, BOE</a>, revisada el {fechaCorta(butano.revisado)}. TUR: <a href={t.url} rel="nofollow">resolución en vigor, BOE</a>, revisada el {fechaCorta(tur.revisado)}.
+      El precio con impuestos de la bombona es un cálculo nuestro, explicado en su página.
+    </p>
+  </section>
+</Base>
