@@ -1,22 +1,29 @@
 ---
 import Base from '../layouts/Base.astro';
-import GraficoHoras from '../components/GraficoHoras.astro';
+import PanelDia from '../components/PanelDia.astro';
+import Calculadora from '../components/Calculadora.astro';
+import Historial from '../components/Historial.astro';
+import EspacioAnuncio from '../components/EspacioAnuncio.astro';
+import EspacioAfiliado from '../components/EspacioAfiliado.astro';
 import { diasPvpc } from '../lib/datos.mjs';
-import { fechaMadrid, fechaLarga } from '../lib/fechas.mjs';
-import { prepararHoras, resumenDia, horasMasBaratas, formatoKwh, franjaTexto } from '../lib/precios.mjs';
+import { fechaMadrid, fechaLarga, sumarDias } from '../lib/fechas.mjs';
+import { prepararHoras, resumenDia, formatoKwh, franjaTexto } from '../lib/precios.mjs';
 
-const hoy = fechaMadrid();
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
 const dias = diasPvpc();
-// El día de hoy si existe; si no, el último publicado (se avisa con su fecha).
 const dia = dias.filter((d) => d.fecha <= hoy).at(-1) ?? dias.at(-1);
 if (!dia) throw new Error('No hay datos del PVPC en src/data/pvpc');
 const esHoy = dia.fecha === hoy;
+const manana = dias.find((d) => d.fecha === sumarDias(dia.fecha, 1)) ?? null;
+const anterior = dias.find((d) => d.fecha === sumarDias(dia.fecha, -1)) ?? null;
+
 const filas = prepararHoras(dia.horas);
 const r = resumenDia(filas);
-const baratas = horasMasBaratas(filas, 3);
 const fechaTexto = fechaLarga(dia.fecha);
+const fechaCorta = fechaTexto.replace(/^[^,]+, /, '');
 
-const titulo = `Precio de la luz hoy, ${fechaTexto.replace(/^[^,]+, /, '')}: por horas`;
+const titulo = `Precio de la luz hoy, ${fechaCorta}: por horas`;
 const descripcion = `Precio de la luz (PVPC) por horas para el ${fechaTexto}: media ${formatoKwh(r.media)} €/kWh, hora más barata ${franjaTexto(r.min.hora)} y más cara ${franjaTexto(r.max.hora)}.`;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -27,48 +34,123 @@ const jsonLd = {
   isBasedOn: dia.url,
   creator: { '@type': 'Organization', name: 'Red Eléctrica de España' },
 };
+const paraCliente = (d) => ({ fecha: d.fecha, filas: prepararHoras(d.horas).map((f) => ({ h: f.hora, k: f.eurKwh, p: formatoKwh(f.eurKwh), n: f.nivel })) });
+const datosCliente = { hoy: paraCliente(dia), ...(manana ? { manana: paraCliente(manana) } : {}) };
 ---
 <Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
   <h1>Precio de la luz hoy, {fechaTexto}</h1>
   {!esHoy && (
-    <p class="nota">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible: {fechaTexto}.</p>
+    <p class="nota" role="status">Red Eléctrica todavía no ha publicado el precio de hoy. Se muestra el último día disponible: {fechaTexto}.</p>
   )}
 
-  <p>
-    Precio medio: <strong class="cifra">{formatoKwh(r.media)} €/kWh</strong><br />
-    Hora más barata: <strong>{franjaTexto(r.min.hora)}</strong>, <span class="cifra">{formatoKwh(r.min.eurKwh)} €/kWh</span><br />
-    Hora más cara: <strong>{franjaTexto(r.max.hora)}</strong>, <span class="cifra">{formatoKwh(r.max.eurKwh)} €/kWh</span>
-  </p>
+  <section class="lectura" aria-label="Precio destacado">
+    <div class="lectura-cab"><span>PVPC 2.0TD · Península</span><span class="lectura-fecha">{fechaCorta}</span></div>
+    <p class="lectura-etiqueta" id="lectura-etiqueta">Precio medio del día</p>
+    <p class="lectura-valor" id="lectura-valor" style="margin:0">{formatoKwh(r.media)}<small>€/kWh</small></p>
+    <div class="lectura-pie" id="lectura-pie" hidden></div>
+  </section>
 
-  <GraficoHoras filas={filas} />
+  <div class="pestanas" role="tablist" aria-label="Día" hidden={!manana}>
+    <button type="button" role="tab" id="tab-hoy" aria-controls="panel-hoy" aria-selected="true">Hoy</button>
+    {manana && <button type="button" role="tab" id="tab-manana" aria-controls="panel-manana" aria-selected="false">Mañana, {fechaLarga(manana.fecha).replace(/^[^,]+, /, '').replace(/ de \d{4}$/, '')}</button>}
+  </div>
+  {!manana && <p class="nota aviso-manana">El precio de mañana se publica hacia las 20:45 (hora peninsular).</p>}
 
-  <h2>Las tres horas más baratas</h2>
-  <ol>
-    {baratas.map((f) => <li>{franjaTexto(f.hora)}: <span class="cifra">{formatoKwh(f.eurKwh)} €/kWh</span></li>)}
-  </ol>
+  <PanelDia dia={dia} id="panel-hoy" anterior={anterior} etiqueta="del día">
+    <EspacioAnuncio slot="tras-resumen" nombre="bloque 1" formato="Horizontal adaptable, tras el resumen. Primer anuncio visible sin tapar el precio." alto="100px" />
+  </PanelDia>
+  {manana && (
+    <PanelDia dia={manana} id="panel-manana" anterior={dia} etiqueta="de mañana" />
+  )}
 
-  <h2>Precio por horas</h2>
-  <table>
-    <thead><tr><th>Hora</th><th class="cifra">€/kWh</th><th>Tramo</th></tr></thead>
-    <tbody>
-      {filas.map((f) => (
-        <tr>
-          <td>{franjaTexto(f.hora)}</td>
-          <td class="cifra">{formatoKwh(f.eurKwh)}</td>
-          <td class={`nivel-${f.nivel}`}>{f.nivel}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+  <Calculadora tieneManana={!!manana} />
 
-  <h2>Qué precio es este</h2>
-  <p>
-    Es el término de facturación de energía activa del PVPC 2.0TD, la tarifa regulada para hogares con hasta 10 kW
-    de potencia contratada, en la península. Lo publica Red Eléctrica cada tarde para el día siguiente.
-    Sirve si tienes contratado el PVPC; si estás en el mercado libre, tu precio es el que fija tu contrato.
-  </p>
-  <p class="nota">
-    Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
-    Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE?.slice(0, 10) ?? 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10)}.
-  </p>
+  <EspacioAfiliado
+    titulo="productos para aprovechar las horas baratas"
+    detalle="Tres productos relacionados: enchufe inteligente con medidor de consumo, programador horario y medidor de consumo. Foto con licencia, precio solo si lo da el programa."
+    programa="Amazon Afiliados España (pendiente de alta)"
+  />
+
+  <EspacioAnuncio nombre="bloque 2" formato="Dentro del contenido (in-article), entre la calculadora y el historial." alto="250px" />
+
+  <Historial dias={dias} hasta={dia.fecha} />
+
+  <EspacioAfiliado
+    titulo="¿te compensa el mercado libre?"
+    detalle="Tarjeta con comparación de tarifas de compañías con programa de afiliados, sin precios inventados: enlace al alta."
+    programa="Octopus Energy (Tradedoubler) y otros pendientes"
+  />
+
+  <section class="explicacion">
+    <h2>Qué precio es este</h2>
+    <p>
+      Es el término de facturación de energía activa del PVPC 2.0TD, la tarifa regulada para hogares con hasta 10 kW
+      de potencia contratada, en la península. Lo publica Red Eléctrica cada tarde para el día siguiente.
+      Sirve si tienes contratado el PVPC; si estás en el mercado libre, tu precio es el que fija tu contrato.
+    </p>
+    <p class="nota">
+      Fuente: <a href={dia.url} rel="nofollow">Red Eléctrica de España, REData</a>.
+      Datos actualizados por Red Eléctrica el {dia.actualizadoPorREE ? dia.actualizadoPorREE.slice(0, 10).split('-').reverse().join('/') : 'sin fecha'}; revisados por este sitio el {dia.revisado.slice(0, 10).split('-').reverse().join('/')}.
+    </p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 3" formato="Horizontal adaptable al final del contenido. En móvil, además, anuncio fijo inferior (anchor) de AdSense." alto="100px" />
+
+  <script type="application/json" id="datos-dias" set:html={JSON.stringify(datosCliente)} />
+  <script>
+    const datos = JSON.parse(document.getElementById('datos-dias')!.textContent!);
+    const textoNivel: Record<string, string> = { barata: 'Hora barata', media: 'Hora intermedia', cara: 'Hora cara' };
+
+    // Pestañas Hoy / Mañana
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const paneles = tabs.map((t) => document.getElementById(t.getAttribute('aria-controls')!)!);
+    function elegir(i: number) {
+      tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+      paneles.forEach((p, j) => { p.hidden = i !== j; });
+    }
+    if (tabs.length > 1) {
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => elegir(i));
+        t.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length; elegir(n); tabs[n].focus(); }
+        });
+      });
+      elegir(0);
+    }
+
+    // Lectura de la hora actual y próxima hora barata
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const v: Record<string, string> = {}; p.forEach((x) => (v[x.type] = x.value));
+    const hoy = datos.hoy;
+    if (hoy.fecha === `${v.year}-${v.month}-${v.day}`) {
+      const i = hoy.filas.findIndex((f: any) => f.h === v.hour);
+      if (i >= 0) {
+        const fila = hoy.filas[i];
+        const sig = String((Number(fila.h) + 1) % 24).padStart(2, '0');
+        document.getElementById('lectura-etiqueta')!.textContent = `Ahora, de ${fila.h}:00 a ${sig}:00 (hora peninsular)`;
+        document.getElementById('lectura-valor')!.firstChild!.textContent = fila.p;
+        const pie = document.getElementById('lectura-pie')!;
+        const chip = document.createElement('span');
+        chip.className = `chip chip-${fila.n}`;
+        chip.textContent = textoNivel[fila.n];
+        pie.appendChild(chip);
+        const texto = document.createElement('span');
+        if (fila.n === 'barata') {
+          let j = i; while (j + 1 < hoy.filas.length && hoy.filas[j + 1].n === 'barata') j++;
+          texto.textContent = `Sigue barata hasta las ${String((Number(hoy.filas[j].h) + 1) % 24).padStart(2, '0')}:00`;
+        } else {
+          const k = hoy.filas.findIndex((f: any, n: number) => n > i && f.n === 'barata');
+          if (k > 0) {
+            const min = (k - i) * 60 - Number(v.minute);
+            texto.textContent = `Próxima hora barata: ${hoy.filas[k].h}:00, dentro de ${Math.floor(min / 60) ? Math.floor(min / 60) + ' h ' : ''}${min % 60} min`;
+          } else {
+            texto.textContent = 'Hoy no quedan horas baratas';
+          }
+        }
+        pie.appendChild(texto);
+        pie.hidden = false;
+        document.querySelectorAll(`#panel-hoy [data-hora="${fila.h}"]`).forEach((el) => el.classList.add('ahora'));
+      }
+    }
+  </script>
 </Base>

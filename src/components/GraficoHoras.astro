@@ -1,27 +1,46 @@
 ---
-// Gráfico de barras de las horas del día, en SVG estático (sin JavaScript).
+// Gráfico de barras por horas, en SVG estático. Un script pequeño marca la hora actual.
 import { formatoKwh } from '../lib/precios.mjs';
 interface Props { filas: { hora: string; eurKwh: number; nivel: string }[] }
 const { filas } = Astro.props;
-const ancho = 720, alto = 220, margenInf = 24, margenSup = 8;
+const ancho = 720, alto = 320, izq = 64, der = 8, sup = 14, inf = 36;
 const max = Math.max(...filas.map((f) => f.eurKwh));
-const paso = ancho / filas.length;
+// Escala con líneas en múltiplos de 0,05 €/kWh
+const pasoEje = max > 0.3 ? 0.1 : 0.05;
+const tope = Math.ceil(max / pasoEje) * pasoEje;
+const lineas = Array.from({ length: Math.round(tope / pasoEje) + 1 }, (_, i) => i * pasoEje);
+const anchoUtil = ancho - izq - der;
+const altoUtil = alto - sup - inf;
+const paso = anchoUtil / filas.length;
+const y = (v) => sup + altoUtil - (altoUtil * v) / tope;
 const color = { barata: 'var(--medidor)', media: 'var(--kwh)', cara: 'var(--aviso)' };
 ---
-<figure>
-  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label="Precio de la luz por horas, en euros por kWh" style="width:100%;height:auto">
+<figure class="grafico">
+  <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-labelledby="grafico-titulo">
+    <title id="grafico-titulo">Precio de la luz por horas, en euros por kWh</title>
+    {lineas.map((v) => (
+      <g>
+        <line x1={izq} x2={ancho - der} y1={y(v)} y2={y(v)} stroke="var(--linea)" stroke-width="1" />
+        <text x={izq - 8} y={y(v) + 6} text-anchor="end" font-size="19" font-family="IBM Plex Mono, monospace" fill="var(--tinta-suave)">{v.toFixed(2).replace('.', ',')}</text>
+      </g>
+    ))}
     {filas.map((f, i) => {
-      const h = ((alto - margenInf - margenSup) * f.eurKwh) / max;
+      const h = y(0) - y(f.eurKwh);
       return (
         <g>
-          <title>{`${f.hora}:00 · ${formatoKwh(f.eurKwh)} €/kWh`}</title>
-          <rect x={i * paso + 2} y={alto - margenInf - h} width={paso - 4} height={h} fill={color[f.nivel]} />
+          <rect class="barra" data-hora={f.hora} x={izq + i * paso + 2} y={y(f.eurKwh)} width={paso - 4} height={Math.max(h, 1)} rx="2" fill={color[f.nivel]}>
+            <title>{`${f.hora}:00 · ${formatoKwh(f.eurKwh)} €/kWh`}</title>
+          </rect>
           {i % 3 === 0 && (
-            <text x={i * paso + paso / 2} y={alto - 6} text-anchor="middle" font-size="12" font-family="var(--mono)" fill="var(--tinta)">{f.hora}</text>
+            <text x={izq + i * paso + paso / 2} y={alto - 8} text-anchor="middle" font-size="19" font-family="IBM Plex Mono, monospace" fill="var(--tinta)">{f.hora}</text>
           )}
         </g>
       );
     })}
   </svg>
-  <figcaption class="nota">Verde: horas más baratas del día. Ámbar: intermedias. Rojo: más caras. Cada tramo es un tercio de las horas.</figcaption>
+  <ul class="leyenda">
+    <li><span style="background:var(--medidor)"></span>Barata: el tercio más barato del día</li>
+    <li><span style="background:var(--kwh)"></span>Media</li>
+    <li><span style="background:var(--aviso)"></span>Cara: el tercio más caro</li>
+  </ul>
 </figure>

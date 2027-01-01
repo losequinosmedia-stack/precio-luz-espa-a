@@ -1,0 +1,73 @@
+---
+import GraficoHoras from './GraficoHoras.astro';
+import { prepararHoras, resumenDia, mejorBloque, formatoKwh, franjaTexto } from '../lib/precios.mjs';
+interface Props { dia: any; id: string; anterior?: any; etiqueta: string }
+const { dia, id, anterior, etiqueta } = Astro.props;
+const filas = prepararHoras(dia.horas);
+const r = resumenDia(filas);
+const bloques = [1, 2, 3].map((n) => ({ n, ...mejorBloque(filas, n) }));
+const maxBarra = r.max.eurKwh;
+let cambio = null;
+if (anterior) {
+  const ra = resumenDia(prepararHoras(anterior.horas));
+  cambio = Math.round(((r.media - ra.media) / ra.media) * 1000) / 10;
+}
+const colorNivel = { barata: 'medidor', media: 'kwh', cara: 'aviso' };
+---
+<div class="panel-dia" id={id} data-fecha={dia.fecha}>
+  <div class="resumen">
+    <div class="dato">
+      <p class="dato-titulo">Media {etiqueta}</p>
+      <p class="dato-valor cifra">{formatoKwh(r.media)}</p>
+      <p class="dato-extra">
+        {cambio === null ? '€/kWh' : (
+          <span class={cambio > 0 ? 'sube' : 'baja'}>{cambio > 0 ? '+' : ''}{cambio.toLocaleString('es-ES')} % frente al día anterior</span>
+        )}
+      </p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Más barata</p>
+      <p class="dato-valor cifra">{formatoKwh(r.min.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.min.hora)}</p>
+    </div>
+    <div class="dato">
+      <p class="dato-titulo">Más cara</p>
+      <p class="dato-valor cifra">{formatoKwh(r.max.eurKwh)}</p>
+      <p class="dato-extra">{franjaTexto(r.max.hora)}</p>
+    </div>
+  </div>
+
+  <slot name="tras-resumen" />
+
+  <h2>Las mejores horas seguidas</h2>
+  <ul class="franjas">
+    {bloques.map((b) => (
+      <li>
+        <span><span class="horas">{b.desde}:00 a {b.hasta}:00</span> · {b.n === 1 ? '1 hora' : `${b.n} horas seguidas`}</span>
+        <span class="cifra">{formatoKwh(b.media)} €/kWh de media</span>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Precio por horas</h2>
+  <GraficoHoras filas={filas} />
+
+  <details class="tabla-horas" open>
+    <summary>Tabla de las {filas.length} horas</summary>
+    <table class="horas">
+      <thead><tr><th scope="col">Hora</th><th scope="col" class="barra-celda"><span class="nota">Comparación</span></th><th scope="col" style="text-align:right">€/kWh</th><th scope="col">Tramo</th></tr></thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr data-hora={f.hora}>
+            <td>{franjaTexto(f.hora)}</td>
+            <td class="barra-celda" aria-hidden="true">
+              <div class="barrita" style={`width:${Math.max(4, Math.round((f.eurKwh / maxBarra) * 100))}%;background:var(--${colorNivel[f.nivel]})`}></div>
+            </td>
+            <td class="precio cifra">{formatoKwh(f.eurKwh)}</td>
+            <td><span class={`chip chip-${f.nivel}`}>{f.nivel}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</div>
