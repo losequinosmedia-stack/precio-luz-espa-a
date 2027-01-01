@@ -1,0 +1,23 @@
+{
+  "fuente": "Reglamentos europeos de diseño ecológico (UE) 2024/1103 y (UE) 813/2013, y Real Decreto 61/2006, publicados en el BOE",
+  "url": "https://www.boe.es/doue/2024/1103/L00001-00043.pdf",
+  "revisado": "2027-01-01",
+  "electrico": {
+    "rendimientoPct": 100,
+    "norma": "Reglamento (UE) 2024/1103, anexo III",
+    "url": "https://www.boe.es/doue/2024/1103/L00001-00043.pdf",
+    "nota": "Eficiencia útil a potencia nominal de los aparatos de calefacción local eléctricos."
+  },
+  "calderaGas": {
+    "rendimientoPct": 86,
+    "norma": "Reglamento (UE) 813/2013, anexo II",
+    "url": "https://www.boe.es/buscar/doc.php?id=DOUE-L-2013-81825",
+    "nota": "Mínimo estacional para calderas de hasta 70 kW, salvo las de tipo B1. Medido sobre el poder calorífico superior."
+  },
+  "butano": {
+    "kcalKg": 10700,
+    "norma": "Real Decreto 61/2006, anexo VI",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2006-2779",
+    "nota": "Poder calorífico inferior mínimo del butano comercial."
+  }
+}

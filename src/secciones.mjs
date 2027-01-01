@@ -27,6 +27,8 @@ export const PAGINAS = [
     resumen: 'Nevera, lavadora, lavavajillas, secadora, horno y otros, por uso y al año.', necesitas: 'El consumo de la etiqueta energética' },
   { href: '/calculadoras/consumo-aire-acondicionado/', texto: 'Aire acondicionado', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
     resumen: 'Consumo por hora y al mes, en frío y en calor.', necesitas: 'Los kW y el SEER o SCOP de la etiqueta' },
+  { href: '/calculadoras/consumo-calefaccion-electrica/', texto: 'Calefacción eléctrica', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
+    resumen: 'Radiador, calefactor o estufa: coste por hora y al mes, frente a bomba de calor, gas y butano.', necesitas: 'Los vatios del aparato y las horas que lo usas' },
   { href: '/calculadoras/cargar-coche-electrico/', texto: 'Coche eléctrico', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
     resumen: 'Coste de la carga en casa y la mejor hora para empezar.', necesitas: 'Los kWh que quieres cargar y la potencia del cargador' },
 
