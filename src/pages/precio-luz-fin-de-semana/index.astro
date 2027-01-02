@@ -1,0 +1,183 @@
+---
+import Base from '../../layouts/Base.astro';
+import Preguntas from '../../components/Preguntas.astro';
+import EspacioAnuncio from '../../components/EspacioAnuncio.astro';
+import luzBase from '../../data/factura-luz.json';
+import cal from '../../data/periodos-2td.json';
+import { diasPvpc } from '../../lib/datos.mjs';
+import { datosLuz } from '../../lib/luz.mjs';
+import { fechaMadrid, fechaLarga, fechaSinDia, fechaCorta } from '../../lib/fechas.mjs';
+import { mediaDiaria, formatoKwh, prepararHoras, resumenDia, franjaTexto } from '../../lib/precios.mjs';
+import { esLaborable, conImpuestosLuz } from '../../lib/factura.mjs';
+import { proximosLibres, diaSemana, mediaFranja } from '../../lib/findes.mjs';
+import { grafo, faqPage } from '../../lib/seo.mjs';
+
+// FECHA_PRUEBA permite revisar la página como si fuera otro día (solo para pruebas locales).
+const hoy = process.env.FECHA_PRUEBA || fechaMadrid();
+const luz = datosLuz(luzBase, hoy);
+const todos = diasPvpc();
+// Últimos 60 días como máximo: suficientes fines de semana y peajes parecidos.
+const ventana = todos.filter((d) => d.fecha <= hoy).slice(-60);
+const laborables = ventana.filter((d) => esLaborable(d.fecha, cal));
+const libres = ventana.filter((d) => !esLaborable(d.fecha, cal));
+const mLab = mediaFranja(laborables), mLib = mediaFranja(libres);
+const dif = (1 - mLib / mLab) * 100;
+const masBarato = dif > 0;
+const nocheLab = mediaFranja(laborables, 0, 8);
+
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const esFestivo = (f) => cal.festivos.includes(f);
+const filasDia = DIAS.map((nombre, i) => { const ds = ventana.filter((d) => diaSemana(d.fecha) === i && !esFestivo(d.fecha)); return { nombre, n: ds.length, media: mediaFranja(ds) }; });
+const dsFest = ventana.filter((d) => esFestivo(d.fecha));
+if (dsFest.length) filasDia.push({ nombre: 'Festivos nacionales', n: dsFest.length, media: mediaFranja(dsFest) });
+const filas = filasDia.filter((f) => f.n > 0);
+
+const franjas = [[0, 8, 'Valle'], [8, 10, 'Llano'], [10, 14, 'Punta'], [14, 18, 'Llano'], [18, 22, 'Punta'], [22, 24, 'Llano']].map(([a, b, periodo]) => ({ a, b, periodo, lab: mediaFranja(laborables, a, b), lib: mediaFranja(libres, a, b) }));
+const masDif = franjas.reduce((x, f) => (f.lab - f.lib > x.lab - x.lib ? f : x));
+
+const libreHoy = !esLaborable(hoy, cal);
+const proximos = proximosLibres(hoy, cal, 5).map((fecha) => {
+  const d = todos.find((x) => x.fecha === fecha);
+  if (!d) return { fecha };
+  const r = resumenDia(prepararHoras(d.horas));
+  return { fecha, media: mediaDiaria(d.horas), min: r.min, max: r.max };
+});
+// Festivos que quitan punta y llano de un día de lunes a viernes, desde hoy.
+const festivosUtiles = cal.festivos.filter((f) => f >= hoy && diaSemana(f) < 5);
+const peaje = (p) => luz.peajeEnergia[p] + luz.cargoEnergia[p];
+const ahorroPunta = conImpuestosLuz(peaje('punta') - peaje('valle'), luz);
+const puntaLab = mediaFranja(laborables.map((d) => ({ horas: d.horas.filter((h) => cal.horas.punta.includes(Number(h.inicio.slice(11, 13)))) })));
+
+const num = (v, d = 1) => v.toLocaleString('es-ES', { maximumFractionDigits: d });
+const dos = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const difKwh = Math.max(0, conImpuestosLuz(puntaLab - mLib, luz));
+const titulo = 'Precio de la luz en fin de semana y festivos';
+const descripcion = 'Cuánto más barata sale la luz los sábados, domingos y festivos con el PVPC, con datos de Red Eléctrica, y qué festivos de 2027 cuentan.';
+const preguntas = [
+  { p: '¿La luz es más barata los fines de semana?', r: `Con el PVPC, ${masBarato ? 'casi siempre' : 'suele serlo, aunque no en los días que recoge esta página'}. Del ${fechaCorta(ventana[0].fecha)} al ${fechaCorta(ventana.at(-1).fecha)}, la media fue de ${formatoKwh(mLib)} €/kWh en fines de semana y festivos y de ${formatoKwh(mLab)} en laborables, sin impuestos.` },
+  { p: '¿Todas las horas del domingo cuestan igual?', r: 'No. Lo que es igual todo el día son los peajes y cargos. El precio de la energía cambia cada hora, también en domingo, así que sigue habiendo horas mejores y peores.' },
+  { p: '¿Los festivos de mi comunidad o de mi pueblo cuentan?', r: 'No. Solo cuentan el 6 de enero y los festivos nacionales de fecha fija que no se pueden sustituir. El Viernes Santo tampoco cuenta, porque cambia de fecha cada año. En esos días hay punta, llano y valle como en cualquier laborable.' },
+  { p: '¿Me sirve si tengo una tarifa del mercado libre?', r: 'Depende del contrato. Si pagas un precio único, el fin de semana te cuesta igual. Si tienes tres periodos, mira si tu compañía aplica el precio de valle los sábados, domingos y festivos: suele venir en las condiciones.' },
+];
+const jsonLd = grafo(faqPage(preguntas));
+---
+<Base titulo={titulo} descripcion={descripcion} jsonLd={jsonLd}>
+  <h1>Precio de la luz en fin de semana y festivos</h1>
+  <p>
+    {masBarato
+      ? <>Con el PVPC, la luz ha salido de media un <strong class="cifra">{num(dif, 0)} %</strong> más barata en fines de semana y festivos que en días laborables. </>
+      : <>En los últimos días, la luz no ha salido más barata de media en fines de semana y festivos que en laborables. </>}
+    Son datos del {fechaCorta(ventana[0].fecha)} al {fechaCorta(ventana.at(-1).fecha)}: {libres.length} días frente a {laborables.length}.
+  </p>
+  <p>Hoy, {fechaLarga(hoy)}, {libreHoy ? 'es uno de esos días: los peajes y cargos son los de valle durante las 24 horas.' : `es laborable. El próximo día con valle las 24 horas es el ${fechaLarga(proximos[0].fecha)}.`}</p>
+
+  <div class="resumen resumen-dos">
+    <div class="dato"><p class="dato-titulo">Fines de semana y festivos</p><p class="dato-valor cifra">{formatoKwh(mLib)}</p><p class="dato-extra">€/kWh de media, sin impuestos</p></div>
+    <div class="dato"><p class="dato-titulo">Laborables</p><p class="dato-valor cifra">{formatoKwh(mLab)}</p><p class="dato-extra">€/kWh de media, sin impuestos</p></div>
+  </div>
+
+  <section aria-labelledby="proximos-titulo">
+    <h2 id="proximos-titulo">Próximos días con valle las 24 horas</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Día</th><th scope="col" class="num">Media</th><th scope="col">Hora más barata</th></tr></thead>
+      <tbody>
+        {proximos.map((p) => (
+          <tr>
+            <td>{fechaLarga(p.fecha).replace(/ de \d{4}$/, '')}{esFestivo(p.fecha) && ' (festivo)'}</td>
+            {p.media === undefined
+              ? <><td class="num">Sin publicar</td><td>La víspera, hacia las 20:45</td></>
+              : <><td class="num cifra">{formatoKwh(p.media)}</td><td>{franjaTexto(p.min.hora)}<br /><span class="nota cifra">{formatoKwh(p.min.eurKwh)} €/kWh</span></td></>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="nota">PVPC en €/kWh, sin impuestos. Red Eléctrica publica cada precio el día anterior; no hacemos previsiones.</p>
+  </section>
+
+  <EspacioAnuncio nombre="bloque 1" formato="Horizontal adaptable, tras los próximos días." alto="100px" />
+
+  <section aria-labelledby="franjas-titulo">
+    <h2 id="franjas-titulo">A qué horas se nota más</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Horas</th><th scope="col" class="num">Laborable</th><th scope="col" class="num">Fin de semana<br />y festivo</th></tr></thead>
+      <tbody>{franjas.map((f) => <tr><td>{f.a} a {f.b} h<br /><span class="nota">{f.periodo} en laborable</span></td><td class="num cifra">{formatoKwh(f.lab)}</td><td class="num cifra">{formatoKwh(f.lib)}</td></tr>)}</tbody>
+    </table>
+    <p class="nota">Media del PVPC en €/kWh, sin impuestos, en los mismos días.</p>
+    <p>
+      La mayor diferencia está de {masDif.a} a {masDif.b} h: <span class="cifra">{formatoKwh(masDif.lab)}</span> frente a <span class="cifra">{formatoKwh(masDif.lib)}</span> €/kWh.
+      {' '}{nocheLab < mLib
+        ? <>Eso sí, la madrugada de un laborable, a <span class="cifra">{formatoKwh(nocheLab)}</span>, ha salido mejor que la media del fin de semana. Si puedes programar el aparato de noche, no hace falta esperar al sábado.</>
+        : <>La madrugada de un laborable, a <span class="cifra">{formatoKwh(nocheLab)}</span>, no ha mejorado la media del fin de semana.</>}
+    </p>
+  </section>
+
+  <section class="calculadora" aria-labelledby="calc-titulo">
+    <h2 id="calc-titulo">Lo que ahorras si pasas consumo al fin de semana</h2>
+    <form id="calc-finde" class="calc-form" novalidate>
+      <label>Consumo que mueves cada semana <span class="campo"><input type="number" name="kwh" inputmode="decimal" min="0" max="500" step="any" value="5" /><span>kWh</span></span></label>
+      <label>Ahora lo usas <select name="desde"><option value="punta">En punta, entre semana</option><option value="media">A cualquier hora, entre semana</option></select></label>
+    </form>
+    <div id="finde-resultado" class="calc-resultado" aria-live="polite">
+      <ul class="calc-lista"><li><span>Ahorro en un mes</span><strong class="cifra">{dos(5 * (52 / 12) * difKwh)} €</strong></li></ul>
+    </div>
+    <p class="nota">Con impuestos y los precios medios de esta página. Los 5 kWh son un ejemplo. Para saber lo que gasta cada uso, mira <a href="/calculadoras/consumo-electrodomesticos/">los electrodomésticos</a>.</p>
+  </section>
+
+  <section aria-labelledby="semana-titulo">
+    <h2 id="semana-titulo">Precio medio de cada día de la semana</h2>
+    <table class="horas">
+      <thead><tr><th scope="col">Día</th><th scope="col" class="num">Media, €/kWh</th><th scope="col" class="num">Días contados</th></tr></thead>
+      <tbody>{filas.map((f) => <tr><td>{f.nombre}</td><td class="num cifra">{formatoKwh(f.media)}</td><td class="num cifra">{f.n}</td></tr>)}</tbody>
+    </table>
+    <p class="nota">Sin impuestos. Los festivos van aparte. Con pocas semanas, un día de mucho o poco viento mueve la media: tómalo como orientación, no como regla.</p>
+  </section>
+
+  <section class="explicacion">
+    <h2>Por qué baja el precio</h2>
+    <ul>
+      <li><strong>Los peajes y cargos son de valle todo el día.</strong> Es fijo. En {luz.anio}, cada kWh que pasas de punta a valle se ahorra {dos(ahorroPunta)} € por este motivo, con impuestos.</li>
+      <li><strong>Se consume menos electricidad.</strong> Con muchas empresas cerradas, la energía suele ser más barata en el mercado. Esto no está garantizado: depende también del viento, el sol y el gas.</li>
+    </ul>
+    <h2>Festivos que cuentan en {hoy.slice(0, 4)}</h2>
+    <p>Estos son los que caen de lunes a viernes y convierten un laborable en un día entero de valle:</p>
+    {festivosUtiles.length > 0
+      ? <ul>{festivosUtiles.map((f) => <li>{fechaLarga(f)}</li>)}</ul>
+      : <p>No queda ninguno en el calendario publicado. Añadiremos los del año que viene cuando salgan en el BOE.</p>}
+    <p>Los autonómicos, los locales y el Viernes Santo no cuentan. Tienes los horarios completos en <a href="/guias/tarifa-2-0td/">la tarifa 2.0TD</a>.</p>
+    <h2>La potencia también pasa a valle</h2>
+    <p>En esos días se aplica todo el tiempo tu potencia de valle. Si es mayor que la de punta, puedes juntar más aparatos sin que salte la luz; si es menor, al revés. Lo explicamos en <a href="/calculadoras/potencia-contratada/">la potencia contratada</a>.</p>
+  </section>
+
+  <Preguntas preguntas={preguntas} />
+
+  <section class="explicacion">
+    <h2>Fuentes</h2>
+    <p class="nota">
+      Precios: <a href={ventana.at(-1).url} rel="nofollow">Red Eléctrica de España, REData</a>, PVPC de la península. Periodos: <a href={cal.url} rel="nofollow">Circular 3/2020 de la CNMC, artículo 7</a>.
+      Festivos: <a href={cal.fuentesFestivos.at(-1)} rel="nofollow">calendario laboral de 2027, en el BOE</a>. Peajes y cargos: <a href={luz.peajeEnergia.url} rel="nofollow">{luz.peajeEnergia.norma}</a> y <a href={luz.cargoEnergia.url} rel="nofollow">{luz.cargoEnergia.norma}</a>.
+      Las medias son cálculos nuestros. Revisado el {fechaCorta(cal.revisado)}.
+    </p>
+    <p>Para hoy y mañana, mira <a href="/horas-mas-baratas-luz/">las horas más baratas</a> o <a href="/precio-luz-por-horas/">el precio por horas</a>.</p>
+  </section>
+
+  <script type="application/json" id="datos-finde" set:html={JSON.stringify({ punta: difKwh, media: Math.max(0, conImpuestosLuz(mLab - mLib, luz)) })} />
+  <script>
+    const dif = JSON.parse(document.getElementById('datos-finde')!.textContent!);
+    const form = document.getElementById('calc-finde') as HTMLFormElement;
+    const salida = document.getElementById('finde-resultado')!;
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const eur = (v: number) => v.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+    function calcular() {
+      const kwh = campo('kwh');
+      if (kwh.value === '' || !kwh.validity.valid) {
+        salida.innerHTML = '<p class="nota">Revisa el consumo: de 0 a 500 kWh a la semana.</p>';
+        return;
+      }
+      const ahorro = Number(kwh.value) * (52 / 12) * dif[campo('desde').value];
+      salida.innerHTML = `<ul class="calc-lista"><li><span>Ahorro en un mes</span><strong class="cifra">${eur(ahorro)}</strong></li><li><span>Ahorro en un año, si se mantiene</span><strong class="cifra">${eur(ahorro * 12)}</strong></li></ul>`;
+    }
+    form.addEventListener('input', calcular);
+    form.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    calcular();
+  </script>
+</Base>

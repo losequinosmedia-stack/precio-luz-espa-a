@@ -12,6 +12,7 @@ export const PAGINAS = [
   { href: '/precio-luz-manana/', texto: 'Precio de mañana', seccion: null, bloque: 'precio' },
   { href: '/precio-luz-por-horas/', texto: 'Precio por horas', seccion: null, bloque: 'precio' },
   { href: '/horas-mas-baratas-luz/', texto: 'Horas más baratas', seccion: null, bloque: 'precio' },
+  { href: '/precio-luz-fin-de-semana/', texto: 'Fines de semana y festivos', seccion: null, bloque: 'precio' },
   { href: '/precio-kwh-hoy/', texto: 'Precio del kWh', seccion: null, bloque: 'precio' },
   { href: '/pvpc/', texto: 'PVPC', seccion: null, bloque: 'precio' },
   { href: '/precio-luz-por-meses/', texto: 'Precio por meses', seccion: null, bloque: 'precio' },
@@ -29,6 +30,10 @@ export const PAGINAS = [
     resumen: 'Consumo por hora y al mes, en frío y en calor.', necesitas: 'Los kW y el SEER o SCOP de la etiqueta' },
   { href: '/calculadoras/consumo-calefaccion-electrica/', texto: 'Calefacción eléctrica', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
     resumen: 'Radiador, calefactor o estufa: coste por hora y al mes, frente a bomba de calor, gas y butano.', necesitas: 'Los vatios del aparato y las horas que lo usas' },
+  { href: '/calculadoras/consumo-termo-electrico/', texto: 'Termo eléctrico', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
+    resumen: 'Consumo al día, al mes y al año según cuántos sois y tu ciudad, y lo que cuesta una ducha.', necesitas: 'Cuántas personas sois en casa' },
+  { href: '/calculadoras/consumo-deshumidificador/', texto: 'Deshumidificador', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
+    resumen: 'Coste por hora, al mes y por cada litro de agua que recoge.', necesitas: 'Los vatios y los litros al día de la ficha' },
   { href: '/calculadoras/cargar-coche-electrico/', texto: 'Coche eléctrico', seccion: 'calculadoras', bloque: 'calculadoras', grupo: 'aparatos',
     resumen: 'Coste de la carga en casa y la mejor hora para empezar.', necesitas: 'Los kWh que quieres cargar y la potencia del cargador' },
 

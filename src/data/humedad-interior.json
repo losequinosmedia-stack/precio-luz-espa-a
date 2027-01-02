@@ -1,0 +1,35 @@
+{
+  "fuente": "Real Decreto 1027/2007 (RITE, texto consolidado), IT 1.1.4.1.2, publicado en el BOE",
+  "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-15820",
+  "revisado": "2027-01-02",
+  "norma": "Reglamento de Instalaciones Térmicas en los Edificios, IT 1.1.4.1.2",
+  "humedad": {
+    "invierno": [
+      40,
+      50
+    ],
+    "verano": [
+      45,
+      60
+    ]
+  },
+  "nota": "Condiciones interiores de diseño para personas con actividad sedentaria.",
+  "ejemplo": {
+    "modelo": "Xiaomi Smart Dehumidifier Lite",
+    "vatios": 190,
+    "ensayos": [
+      {
+        "temperatura": 30,
+        "humedad": 80,
+        "litrosDia": 13
+      },
+      {
+        "temperatura": 27,
+        "humedad": 60,
+        "litrosDia": 6.96
+      }
+    ],
+    "url": "https://www.mi.com/es/product/xiaomi-smart-dehumidifier-lite/specs/",
+    "nota": "El fabricante da 13 l/día a 30 °C y 80 %, y 0,29 kg/h a 27 °C y 60 %, que son 6,96 l en 24 horas."
+  }
+}

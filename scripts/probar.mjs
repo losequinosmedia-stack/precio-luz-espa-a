@@ -13,8 +13,10 @@ import { periodoEnergia, mediasPorPeriodo, potenciaPvpc, conImpuestosLuz, factur
 import { datosLuz } from '../src/lib/luz.mjs';
 import { kwhEnchufe, planCarga } from '../src/lib/coche.mjs';
 import { eurGjAKwh, tramoTur, siguienteTrimestre, costeAnualTur, deudaSalida, variacionPct } from '../src/lib/gas.mjs';
-import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato } from '../src/lib/aparatos.mjs';
+import { kwhClima, refLavadora, refLavavajillas, refSecadora, refHorno, maxClase, consumoAparato, kwhPorLitro } from '../src/lib/aparatos.mjs';
 import { kwhPorKg, kwhCalefactor, costeCalor } from '../src/lib/calor.mjs';
+import { kwhAgua, perdidaMaxima, kwhTermoMeses, kwhAnio } from '../src/lib/agua.mjs';
+import { proximosLibres, diaSemana, mediaFranja } from '../src/lib/findes.mjs';
 import { topePenalizacion } from '../src/lib/contrato.mjs';
 import { tramoVigente, desglosarIva } from '../src/lib/impuestos.mjs';
 import { costeAnualPotencia, costeCambioPotencia } from '../src/lib/potencia.mjs';
@@ -447,6 +449,40 @@ prueba('agruparMeses: medias, extremos y meses incompletos, hecho a mano', () =>
   assert.deepEqual([ene.completo, ene.media, ene.resumen.length], [true, 0.2, 31]);
   // Un día de 25 horas pesa 25/49: (25 × 100 + 24 × 198) / 49 = 148.
   assert.equal(agruparMeses([dia('2026-10-25', [...plano(100), 100]), dia('2026-10-26', plano(198))])[0].media, 0.148);
+});
+const termo = JSON.parse(await readFile(new URL('../src/data/termo-electrico.json', import.meta.url), 'utf8'));
+const cal2td = JSON.parse(await readFile(new URL('../src/data/periodos-2td.json', import.meta.url), 'utf8'));
+prueba('agua caliente: calor, pérdida y año, hecho a mano', () => {
+  // 84 litros de 8 a 60 °C: 84 × 52 × 4,1868 / 3600 = 5,0800 kWh.
+  casi(kwhAgua(84, 8, 60), 5.079984);
+  assert.equal(kwhAgua(50, 45, 40), 0);
+  assert.throws(() => kwhAgua(-1, 10, 60));
+  // Perfil M con 36 %: Qelec = 5,845 × (1/0,9 − 0,23) / 0,77 = 6,688428; menos 5,845 = 0,843434.
+  const p = perdidaMaxima(termo.perfil);
+  assert.ok(Math.abs(p - 0.843434) < 1e-5, `pérdida ${p}`);
+  // Comprobación inversa con la fórmula del reglamento.
+  const { qrefKwh: q, k, cc } = termo.perfil;
+  casi(q / (cc * (q + p) - k * cc * p), 0.36);
+  const meses = kwhTermoMeses({ personas: 1, litrosPersona: 0, tCaliente: 60, perdida: 2, aguaFria: Array(12).fill(10) });
+  assert.equal(kwhAnio(meses), 730);
+});
+prueba('agua fría: 52 ciudades con 12 meses creíbles', () => {
+  const c = Object.values(termo.aguaFria.capitales);
+  assert.equal(c.length, 52);
+  for (const v of c) assert.ok(v.length === 12 && v.every((t) => t >= 3 && t <= 25));
+  assert.deepEqual(termo.aguaFria.capitales.Madrid, [8, 8, 10, 12, 14, 17, 20, 19, 17, 13, 10, 8]);
+});
+prueba('kwhPorLitro de un deshumidificador', () => {
+  casi(kwhPorLitro(500, 20), 0.6);
+  assert.throws(() => kwhPorLitro(500, 0));
+});
+prueba('fines de semana y festivos', () => {
+  assert.deepEqual(proximosLibres('2027-01-02', cal2td, 5), ['2027-01-02', '2027-01-03', '2027-01-06', '2027-01-09', '2027-01-10']);
+  assert.deepEqual(['2027-01-04', '2027-01-02', '2027-01-03'].map(diaSemana), [0, 5, 6]);
+  const d = [{ horas: horas24 }];
+  assert.equal(mediaFranja(d), 0.215);
+  assert.equal(mediaFranja(d, 0, 8), 0.135);
+  assert.equal(mediaFranja([], 0, 8), null);
 });
 const archivos = await jsonsDe(new URL('../src/data/', import.meta.url).pathname);
 const contenidos = new Map(await Promise.all(archivos.map(async (a) => [a, await readFile(a, 'utf8')])));

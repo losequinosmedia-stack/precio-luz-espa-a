@@ -123,13 +123,14 @@ const jsonLd = grafo(faqPage(preguntas));
       {grupos.map((g) => <li><strong>{g.nombre}</strong> ({g.n} {g.n === 1 ? 'día' : 'días'}): {unir(g.mejores.map((x) => `${x.hora}:00`))}.</li>)}
     </ul>
     <p class="nota">Es lo que ha pasado, no una previsión. El patrón cambia con la estación, el viento y el sol.</p>
+    <p>Compara los dos tipos de día en <a href="/precio-luz-fin-de-semana/">el precio en fin de semana y festivos</a>.</p>
   </section>
 
   <section class="explicacion">
     <h2>Cuándo merece la pena mover el consumo</h2>
     <p>
       {esHoy ? 'Hoy' : 'Ese día'}, gastar 1 kWh en la hora más cara en vez de en la más barata cuesta {((h.r.max.eurKwh - h.r.min.eurKwh) * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 })} céntimos más, sin impuestos.
-      Con aparatos que gastan poco, como una lámpara o el router, no lo notarás. Con el termo, el horno, la secadora o <a href="/calculadoras/cargar-coche-electrico/">el coche eléctrico</a>, sí.
+      Con aparatos que gastan poco, como una lámpara o el router, no lo notarás. Con <a href="/calculadoras/consumo-termo-electrico/">el termo</a>, el horno, la secadora o <a href="/calculadoras/cargar-coche-electrico/">el coche eléctrico</a>, sí.
       Para ver el efecto en tu recibo, usa la <a href="/calculadoras/factura-luz/">calculadora de la factura</a>.
     </p>
   </section>

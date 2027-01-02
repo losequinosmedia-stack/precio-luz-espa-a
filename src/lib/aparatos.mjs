@@ -57,3 +57,9 @@ export function consumoAparato(modo, valor, uso = 0) {
     default: throw new RangeError(`modo no válido: ${modo}`);
   }
 }
+
+/** kWh que gasta un deshumidificador por cada litro de agua que recoge, con sus vatios y los litros en 24 horas. */
+export function kwhPorLitro(vatios, litrosDia) {
+  positivo(vatios, litrosDia);
+  return ((vatios / 1000) * 24) / litrosDia;
+}
